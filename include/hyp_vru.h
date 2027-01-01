@@ -8,7 +8,7 @@
 
 // Emulated Voice Recognition Unit (NUS-020). The game's osVoice* calls are
 // implemented in src/vru/vru.cpp; recognition results come from a word picker
-// (src/vru/vru_picker.cpp) or from the microphone (src/vru/vru_mic.cpp, whisper.cpp).
+// (src/vru/vru_picker.cpp) or from the microphone (src/vru/vru_mic.cpp).
 namespace hyp::vru {
     struct DictionaryWord {
         int slot;                 // index the game registered it at (osVoiceSetWord order)
@@ -60,7 +60,13 @@ namespace hyp::vru {
     void mic_set_clip_dir(const std::string& dir); // keep each recording as a WAV there ("" = off)
     void mic_feed(const float* samples, size_t count); // 16 kHz mono audio from the app (Android)
     bool mic_take_restart();   // Android: the app should restart its recorder (clears the request)
-    void mic_listen_start();   // game started listening (not for a picked word)
+    struct ListenSession {
+        unsigned dictionary;
+        uint64_t id;
+    };
+    bool submit_mic_result(ListenSession session, int slot);
+    std::vector<std::vector<uint16_t>> active_records(ListenSession session);
+    void mic_listen_start(ListenSession session);   // game started listening (not for a picked word)
     void mic_listen_stop();    // game stopped listening
     // Called with the player's own talk button (Z) every input poll; returns true
     // while the mic needs Z held for the game (finishing / recognizing an utterance).
