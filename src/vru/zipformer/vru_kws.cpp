@@ -1,5 +1,11 @@
 #include "vru_kws.h"
+#include "speech_adaptation.h"
 #include <algorithm>
+#include <atomic>
+#include <exception>
+#include <functional>
+#include <system_error>
+#include <thread>
 #include <cctype>
 #include <charconv>
 #include <cmath>
@@ -139,6 +145,58 @@ vector<float> remove_rumble(span<const float> pcm) {
     return filtered;
 }
 
+// A retry can make later ones unnecessary, never earlier ones. Each
+// stream owns its decoder state and writes to a separate result. Join
+// all helpers before the caller reads results or releases the input.
+struct RetryBatch {
+    atomic<size_t> last{SIZE_MAX};
+    vector<function<bool(size_t)>> jobs;
+
+    bool cancelled(size_t i) const { return i > last.load(memory_order_relaxed); }
+
+    void run() {
+        if (jobs.empty())
+            return;
+        atomic<size_t> next{0};
+        vector<exception_ptr> errors(jobs.size());
+        auto work = [&] {
+            while (true) {
+                size_t i = next.fetch_add(1, memory_order_relaxed);
+                if (i >= jobs.size() || cancelled(i))
+                    return;
+                try {
+                    if (!jobs[i](i))
+                        continue;
+                } catch (...) {
+                    errors[i] = current_exception();
+                }
+                size_t limit = last.load();
+                while (i < limit && !last.compare_exchange_weak(limit, i)) {}
+                return;
+            }
+        };
+        // Keep each ONNX session single-threaded. Leave headroom for
+        // rendering and audio, including a serial path on small hosts.
+        const size_t lanes = min<size_t>(jobs.size(), clamp(thread::hardware_concurrency() / 2, 1u, 4u));
+        vector<thread> helpers;
+        helpers.reserve(lanes - 1);
+        for (size_t i = 1; i < lanes; ++i) {
+            try {
+                helpers.emplace_back(work);
+            } catch (const system_error &) {
+                break; // Thread quota exhausted. Existing lanes drain the queue.
+            }
+        }
+        work();
+        for (auto &helper : helpers)
+            helper.join();
+        const auto winner = last.exchange(SIZE_MAX);
+        jobs.clear();
+        if (winner < errors.size() && errors[winner])
+            rethrow_exception(errors[winner]);
+    }
+};
+
 } // namespace
 
 struct Recognizer::Impl {
@@ -197,8 +255,11 @@ string Recognizer::build_keywords(span<const Entry> entries, Pass pass) const {
     const bool clean = pass == Pass::Filtered;
     string result;
     unordered_set<string> seen;
+    vector<detail::Pronunciation> originals;
     auto add = [&](const string &phones, size_t i) {
         if (!phones.empty() && seen.insert(phones).second) {
+            if (pass == Pass::Adaptive)
+                originals.emplace_back(phones, i);
             result += phones;
             if (retry) {
                 if (phones.find(':') == string::npos)
@@ -221,6 +282,10 @@ string Recognizer::build_keywords(span<const Entry> entries, Pass pass) const {
         if (retry && !name.empty())
             for (const auto &p : pronunciations(clean ? impl->filtered : impl->fallback, label(name)))
                 add(p, i);
+    }
+    if (pass == Pass::Adaptive) {
+        for (const auto &[phones, slot] : detail::sound_variants(originals))
+            result += phones + " :1.8 #0.12 @" + to_string(slot) + "\n";
     }
     return result;
 }
@@ -251,19 +316,21 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
         for (float &level : levels)
             level *= gain;
     }
-    float floor;
-    vector<float> speech;
-    auto locate = [&] {
+    auto locate = [](span<const float> levels, float &floor) {
+        if (levels.empty())
+            return vector<float>{};
         floor = max(.001f, *max_element(levels.begin(), levels.end()) * .04f);
-        speech.clear();
+        vector<float> times;
         for (size_t i = 0; i < levels.size(); ++i)
             if (levels[i] > floor)
-                speech.push_back(i * .01f);
+                times.push_back(i * .01f);
+        return times;
     };
-    locate();
+    float floor;
+    const auto speech = locate(levels, floor);
     if (speech.size() < 5)
         return {};
-    string kw = keywords(entries);
+    const string kw = keywords(entries);
     if (kw.empty())
         return {};
     const auto *m = impl->model.get();
@@ -272,6 +339,8 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
         Match match;
         int phones = 0;
         size_t uncovered = 0;
+        bool ends_vowel = false;
+        bool distinct_onsets = false;
 
         // Allow 200 ms outside a short keyword, but require at least
         // 65% of speech and avoid single-vowel guesses.
@@ -279,7 +348,9 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
             return match.coverage >= .80f || (phones >= 3 && match.coverage >= .65f && uncovered <= 20);
         }
     };
-    auto decode = [&](int lead, span<const float> input, float rate) {
+    RetryBatch batch;
+    auto decode = [&](const string &kw, int lead, span<const float> input, float rate,
+                      span<const float> speech, size_t job = 0) {
         Hit hit;
         const float offset = float(lead) / 16000;
         unique_ptr<const SherpaOnnxOnlineStream, decltype(&SherpaOnnxDestroyOnlineStream)> stream(
@@ -293,7 +364,7 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
         // Finish lookahead entirely in memory, with no extra wall-clock wait on Z release.
         SherpaOnnxOnlineStreamAcceptWaveform(s, 16000, padding, 19200);
         SherpaOnnxOnlineStreamInputFinished(s);
-        while (SherpaOnnxIsKeywordStreamReady(m, s)) {
+        while (!batch.cancelled(job) && SherpaOnnxIsKeywordStreamReady(m, s)) {
             SherpaOnnxDecodeKeywordStream(m, s);
             unique_ptr<const SherpaOnnxKeywordResult, decltype(&SherpaOnnxDestroyKeywordResult)> r(
                 SherpaOnnxGetKeywordResult(m, s), SherpaOnnxDestroyKeywordResult);
@@ -315,73 +386,139 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
                 return t + offset >= first * rate && t + offset <= last * rate;
             });
             float coverage = float(covered) / speech.size();
-            if (coverage > hit.match.coverage)
-                hit = {{int(i), coverage, entries[i].name}, r->count, speech.size() - size_t(covered)};
+            if (coverage > hit.match.coverage) {
+                // Ignore timestamp padding when checking short, uncorroborated hits.
+                const float span = r->timestamps[r->count - 1] - r->timestamps[0];
+                const bool distinct = r->timestamps[0] * rate > offset && span * rate >= .20f;
+                hit = {{int(i), coverage, entries[i].name}, r->count,
+                       speech.size() - size_t(covered), held, distinct};
+                if (size_t(covered) == speech.size())
+                    break; // Ties retain the first hit. No later hit can improve it.
+            }
         }
         return hit;
     };
 
-    auto original = [&]() -> Match {
-        Match best = decode(0, pcm, 1).match;
-        if (best.coverage >= .5f)
-            return best;
+    Match best = decode(kw, 0, pcm, 1, speech).match;
+    if (best.coverage >= .5f)
+        return best;
 
-        // Shift short vowels away from a streaming chunk boundary.
-        if (speech.back() - speech.front() <= .75f) {
-            auto shifted = decode(1280, pcm, 1).match;
-            if (shifted.coverage >= .60f)
-                return shifted;
-            if (shifted.coverage > best.coverage)
-                best = shifted;
-        }
+    // Queue independent streams only after a miss. A definite match
+    // cancels lower-priority work. Weaker hits need ordered comparison.
+    constexpr float requireStrong = 0.f;
+    auto queue = [&](Hit &out, const string &words, int lead, span<const float> samples,
+                     double rate, span<const float> times, float threshold = .80f) {
+        batch.jobs.emplace_back([&, lead, samples, rate, times, threshold](size_t job) {
+            if (rate == 1)
+                out = decode(words, lead, samples, 1, times, job);
+            else
+                out = decode(words, lead, resample(samples, rate), float(rate), times, job);
+            return threshold == requireStrong ? out.strong() : out.match.coverage >= threshold;
+        });
+    };
 
-        // A pitch estimate is local to this utterance. Never change an accepted
-        // slot, the active vocabulary, or the audio supplied by the caller.
-        const int partial = best.index;
-        const float hz = pitch(pcm, floor);
-        if (hz < 220)
-            return {-1, best.coverage, {}};
-        kw = build_keywords(entries, Pass::Pitch);
-        auto attempt = [&](double rate) { return decode(0, resample(pcm, rate), float(rate)); };
+    Hit boundary, firstPitch, lower, near;
+    if (speech.back() - speech.front() <= .75f)
+        queue(boundary, kw, 1280, pcm, 1, speech, .60f);
+    const float hz = pitch(pcm, floor);
+    string pitched;
+    if (hz >= 220) {
+        pitched = build_keywords(entries, Pass::Pitch);
+        queue(firstPitch, pitched, 0, pcm, .90, speech, requireStrong);
+        queue(lower, pitched, 0, pcm, hz > 300 ? .80 : .75, speech, requireStrong);
+        queue(near, pitched, 0, pcm, .98, speech, requireStrong);
+    }
 
-        // A weak hit needs the same slot in the original or the first
-        // normalized pass. Very short words need support from the original.
-        const Hit first = attempt(.90);
-        const auto &candidate = first.match;
-        if (first.strong() || (candidate.index == partial && candidate.coverage >= .5f))
+    const auto filtered = remove_rumble(pcm);
+    float filteredFloor;
+    const auto voiced = locate(frame_levels(filtered), filteredFloor);
+    const auto high = voiced.size() < 8 ? 0.f : pitch(filtered, filteredFloor);
+    Hit normal, retry, full, shifted;
+    string cleanWords, adaptive;
+    if (high >= 220 && *max_element(levels.begin(), levels.end()) <= .06f) {
+        cleanWords = build_keywords(entries, Pass::Filtered);
+        queue(normal, cleanWords, 2560, filtered, 1, voiced);
+        if (voiced.front() >= .40f)
+            queue(retry, cleanWords, 0, filtered, 1, voiced);
+        else
+            queue(retry, cleanWords, 2560, filtered, .75, voiced);
+    }
+    if (high >= 240) {
+        adaptive = build_keywords(entries, Pass::Adaptive);
+        queue(full, adaptive, 2560, filtered, 1, voiced);
+        queue(shifted, adaptive, 2560, filtered, .85, voiced);
+    }
+    batch.run();
+
+    // Preserve the serial decision order regardless of thread scheduling.
+    if (boundary.match.coverage >= .60f)
+        return boundary.match;
+    if (boundary.match.coverage > best.coverage)
+        best = boundary.match;
+    if (hz >= 220) {
+        const auto &candidate = firstPitch.match;
+        if (firstPitch.strong() || (candidate.index == best.index && candidate.coverage >= .5f))
             return candidate;
-        const bool verify = candidate.coverage >= .5f && first.phones > 3;
+        const bool verify = candidate.coverage >= .5f && firstPitch.phones > 3;
         if (verify) {
-            auto confirm = attempt(.95).match;
+            auto confirm = decode(pitched, 0, resample(pcm, .95), .95f, speech).match;
             if (confirm.index == candidate.index && confirm.coverage >= .5f)
                 return candidate.coverage > confirm.coverage ? candidate : confirm;
         }
-        // Try a larger shift, then near-natural speed for drawn-out speech.
-        for (double rate : {hz > 300 ? .80 : .75, .98}) {
-            auto hit = attempt(rate);
-            const bool repeated = hit.match.index == partial || (verify && hit.match.index == candidate.index);
+        for (const auto &hit : {lower, near}) {
+            const bool repeated = hit.match.index == best.index ||
+                (verify && hit.match.index == candidate.index);
             if (hit.strong() || (repeated && hit.match.coverage >= .5f))
                 return hit.match;
         }
-        return {};
-    };
-    Match best = original();
-    if (best.index >= 0 || *max_element(levels.begin(), levels.end()) > .06f)
+        best = {};
+    } else {
+        best = {-1, best.coverage, {}};
+    }
+    for (const auto &hit : {normal, retry, full, shifted})
+        if (hit.match.coverage >= .80f)
+            return hit.match;
+    if (high < 240)
         return best;
 
-    // Rumble can mask pitch and make the entire recording appear voiced.
-    // Recompute both on the cleaned waveform before retrying.
-    auto filtered = remove_rumble(pcm);
-    levels = frame_levels(filtered);
-    locate();
-    if (speech.size() < 8 || pitch(filtered, floor) < 220)
+    // Find sustained speech, ignoring isolated transients at either end.
+    levels = frame_levels(pcm);
+    const float gate = max(.001f, .13f * *max_element(levels.begin(), levels.end()));
+    size_t begin = levels.size(), end = 0;
+    for (size_t i = 4; i + 4 < levels.size(); ++i) {
+        if (count_if(levels.begin() + i - 4, levels.begin() + i + 5, [gate](float x) { return x > gate; }) >= 5) {
+            begin = min(begin, i);
+            end = i + 1;
+        }
+    }
+    if (end <= begin + 10)
         return best;
-    kw = build_keywords(entries, Pass::Filtered);
-    // Provide a short noise-free lead for words right at the start.
-    auto normal = decode(2560, filtered, 1);
-    if (normal.match.coverage >= .80f)
-        return normal.match;
-    auto retry = speech.front() >= .40f ? decode(0, filtered, 1) : decode(2560, resample(filtered, .75), .75f);
-    return retry.match.coverage >= .80f ? retry.match : best;
+    size_t first = (begin - min(begin, size_t(15))) * 160;
+    size_t last = min(pcm.size(), (end + 15) * 160);
+    // WSOLA shortens long syllables without raising pitch. Resampling
+    // then lowers pitch without stretching them back to full duration.
+    auto fast = detail::compress_speech(pcm.subspan(first, last - first));
+    auto clean = remove_rumble(fast);
+    const auto cleanTimes = locate(frame_levels(clean), floor);
+    if (cleanTimes.size() < 8)
+        return best;
+    const auto fastTimes = locate(frame_levels(fast), floor);
+    Hit compressed, natural;
+    queue(compressed, adaptive, 2560, clean, .75, cleanTimes);
+    if (fastTimes.size() >= 8)
+        queue(natural, adaptive, 0, fast, .90, fastTimes);
+    batch.run();
+    if (compressed.match.coverage >= .80f || (compressed.phones >= 6 && compressed.strong()))
+        return compressed.match;
+    if (natural.phones >= 5 && natural.strong())
+        return natural.match;
+    // The vowel allowance can fill most of a short word. Require support
+    // from the original timing for two phones or three ending in a vowel.
+    const bool corroborated = natural.match.index == shifted.match.index && shifted.match.coverage >= .40f;
+    if (natural.phones == 2 || (natural.phones == 3 && natural.ends_vowel))
+        return corroborated && natural.match.coverage >= .60f ? natural.match : best;
+    if (natural.phones >= 3 && natural.strong() && natural.distinct_onsets)
+        return natural.match;
+    return best;
 }
 } // namespace vru_kws
