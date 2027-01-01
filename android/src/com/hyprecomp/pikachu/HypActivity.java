@@ -46,7 +46,7 @@ public class HypActivity extends SDLActivity {
             if (old != null) old.uncaughtException(t, e);
         });
         // The game window covers the whole screen: no space kept for the status bar, the
-        // gesture bar or the camera hole (otherwise the 4:3 picture is shorter than the screen).
+        // gesture bar or the camera hole (otherwise the game picture is shorter than the screen).
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
@@ -63,6 +63,12 @@ public class HypActivity extends SDLActivity {
         mLayout.addView(controls, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         hideBars();
+    }
+
+    @Override
+    protected void onPause() {
+        if (controls != null) controls.releaseInputs();
+        super.onPause();
     }
 
     @Override

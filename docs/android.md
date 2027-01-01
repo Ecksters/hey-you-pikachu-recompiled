@@ -14,6 +14,24 @@ Start with the [Windows build](../README.md#building-from-source), including the
 
 The release app ID is `io.github.ecksters.heyyoupikachu`. It can coexist with the upstream app. The manifest omits network and package installation permissions. Diagnostics stay local and updates are manual.
 
+## Touch controls
+
+The overlay switches layouts when the game window, display density or safe area changes. It leaves the game picture at full size. Measurements use density-independent pixels (dp).
+
+- **Side rails** appear on phones when each side of the centered 279 × 199 picture has at least 132 dp free after camera cutouts and mandatory system gestures. The left stick has a fixed center.
+- **Thumb arc** appears on narrower phones and on tablet windows at least 600 dp tall in landscape. Touch the left half below the top controls and drag to move. The stick starts where your finger lands and returns to neutral when you lift.
+- **Talk** sends Z until the finger that started the press lifts. Sliding across A or B keeps Talk active. Sliding onto Talk from another control cannot start a recording. Another finger can move the stick or press a button. Lift Talk before opening Words or the extra controls.
+- **C** supports a directional press or drag. Hold left or right to step sideways, press up to face Pikachu or press down to toggle looking around. Hold **Look** (R) while moving the stick for temporary look mode where supported.
+- **•••** opens the D-pad, L, R, clock, battery and **Hide controls**. Tap **Show** to restore the overlay. The hidden setting persists. **Words** still opens the current vocabulary.
+
+To test the layout and pointer handling on the host with JDK 21, run these commands from the repository root.
+
+```sh
+src=android/src/com/hyprecomp/pikachu
+javac --release 11 -d build/touch-test "$src/HypNative.java" "$src/TouchControls.java" android/tests/TouchControlsTest.java
+java -cp build/touch-test com.hyprecomp.pikachu.TouchControlsTest
+```
+
 ## How it fits together
 
 - `android/src/com/hyprecomp/pikachu/`
@@ -23,9 +41,9 @@ The release app ID is `io.github.ecksters.heyyoupikachu`. It can coexist with th
     bundled speech assets to files/data/models/zipformer and ask for microphone permission.
     The Words picker remains available without permission.
   - `HypActivity`: SDL's activity (loads `c++_shared`, `SDL2`, `main`) + the controls overlay.
-  - `ControlsView`: on-screen N64 controller over the edges of the picture, multi-touch:
-    stick, TALK (= Z, hold and speak), A, B, C buttons, L, R, Start, Words, Hide. Shows what
-    the mic heard. `HypNative` = the JNI calls (`src/android/android_glue.cpp`).
+  - `ControlsView` draws the overlay and microphone feedback. `TouchControls` handles
+    layout and pointer ownership. `HypNative` sends buttons and stick values through
+    JNI (`src/android/android_glue.cpp`).
   - Words: a list of the words the game listens for right now (grouped); tapping one says it.
 - Native: `program_dir()` is the app's files dir; graphics are set to 2x N64 resolution, 4:3,
   no MSAA, high-precision framebuffer off (menu.cpp's non-Windows `attach`). Zipformer uses one thread per inference and can [schedule retries concurrently](voice.md).
@@ -35,7 +53,7 @@ The release app ID is `io.github.ecksters.heyyoupikachu`. It can coexist with th
   rebuilds its Vulkan surface from SDL's new ANativeWindow (patch rt64/0003). If Android
   kills the process in the background, the game still starts over (no save states).
 - Full screen: the game activity lays out under the system bars and camera cutout.
-  Clock and battery are drawn top-left. On Android and Windows, RT64 patch 0009
+  On Android and Windows, RT64 patch 0009
   fits the US game's active 279 by 199 pixels inside the window. The 320 by 240
   buffer includes a 20-pixel border at the top and left and 21 pixels on the
   other two sides. The original projection keeps its proportions. Wide screens
