@@ -9,6 +9,8 @@ if (!$SkipBuild) {
 }
 
 $bin = Join-Path $root 'build\win-Release'
+python -I tools/check_runtime_build.py "$bin\HeyYouPikachuRecompiled.exe"
+if ($LASTEXITCODE -ne 0) { throw 'Expected a local runtime compiler build' }
 $stage = Join-Path $root ("build\dist\" + [guid]::NewGuid().ToString('N'))
 $model = 'data\models\zipformer'
 New-Item -ItemType Directory -Force (Join-Path $stage $model) | Out-Null

@@ -33,3 +33,10 @@ for dir in patches/*/; do
         fi
     done
 done
+
+# The pinned fmt predates clang-cl 20's consteval checks.
+fmt_dir=lib/N64ModernRuntime/N64Recomp/lib/fmt
+fmt_patch="$PWD/tools/clang-cl-fmt.patch"
+if ! git -C "$fmt_dir" apply --reverse --check "$fmt_patch" 2>/dev/null; then
+    git -C "$fmt_dir" apply "$fmt_patch"
+fi

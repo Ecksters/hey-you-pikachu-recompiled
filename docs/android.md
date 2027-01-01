@@ -1,6 +1,6 @@
 # Android port
 
-The arm64 APK runs the recompiled game and Zipformer. It tries RT64 with Vulkan
+The arm64 APK [compiles game functions on the device](runtime.md) and runs Zipformer offline. It tries RT64 with Vulkan
 first and can fall back to GLideN64 with OpenGL ES 3.0 or newer.
 
 ## Build (Windows host, Git Bash)

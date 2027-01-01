@@ -4,6 +4,7 @@
 #   tools/package_android.sh        -> build/android/HeyYouPikachu.apk
 # Include offline speech assets. The player supplies their own ROM.
 set -eu
+python -I tools/check_runtime_build.py build/android/libmain.so
 SDK=${ANDROID_SDK:-"$LOCALAPPDATA/Android/Sdk"}
 NDK=${ANDROID_NDK:-$SDK/ndk/27.1.12297006}
 BT=$SDK/build-tools/36.1.0

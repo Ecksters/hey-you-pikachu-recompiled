@@ -18,7 +18,7 @@ This fork of [RexTheLost’s native port](https://github.com/RexTheLost/hey-you-
 
 ## Play with your own game file
 
-You need **Hey You, Pikachu! (USA), NPGE**. On first launch select your `.z64`, `.n64` or `.v64` file. The verified big-endian image has SHA-1 `da1a1e47a86720f9d54fb2d2d247480041bda824`. The downloads include the native program and speech model. Supply your own ROM and start a new save.
+You need **Hey You, Pikachu! (USA), NPGE**. On first launch select your `.z64`, `.n64` or `.v64` file. The verified big-endian image has SHA-1 `da1a1e47a86720f9d54fb2d2d247480041bda824`. The game compiles locally from your file each time you launch. No developer tools are needed to play.
 
 | Platform | Download from [Releases](https://github.com/Ecksters/hey-you-pikachu-recompiled/releases) | First launch |
 |---|---|---|
@@ -37,7 +37,7 @@ Windows keeps the imported game, saves and settings under `data` next to the exe
 | **Choosing an outing** | **Fishing at Ochre** |
 | ![The area selection map](docs/images/map.png) | ![Pikachu fishing with reflections in the pond](docs/images/fishing.png) |
 
-The graphics changes keep electric effects visible, correct the color of the yard stones and restore animated water textures. The input changes keep walking speed consistent when turning diagonally. These captures span Windows and Android development builds.
+The forest capture shows a lightning strike during practice. The gate shows corrected stone colors. At Ochre, the texture transform animates the water under the reflections. The input changes keep walking speed consistent when turning diagonally. These captures span Windows and Android development builds.
 
 <details>
 <summary>Android controls and graphics</summary>
@@ -81,12 +81,12 @@ Press **Tab** to search the current vocabulary. Press Enter or double-click to s
 
 ## Building from source
 
-Players can use the release packages above. Developers generating the native code need their own verified `rom/baserom.us.z64`. The Windows toolchain uses Visual Studio 2022 Build Tools, Windows SDK 10.0.22621, clang-cl, CMake, Ninja, Python and Git Bash.
+The Windows and Android hosts build without a ROM. The release includes a compiler, symbol metadata, high-level system replacements, graphics and speech support. At startup [the runtime compiler](docs/runtime.md) reads the verified game file on the player's device. It builds the game functions in memory and interprets audio microcode from that same file.
 
-1. Run `git submodule update --init --recursive` and `sh tools/apply_patches.sh`.
-2. Build N64Recomp from `lib/N64ModernRuntime/N64Recomp` under `build/n64recomp` and install spimdisasm into `.venv`. See [porting notes](NOTES.md) and [the regeneration script](tools/regen.sh).
-3. Run `sh tools/regen.sh`, then `tools\build.bat Release` in a Windows developer shell.
-4. Run `tools\package.ps1 -SkipBuild` in PowerShell to package Windows, or follow the [Android build and signing steps](docs/android.md). Set `HYP_CRT_DIR` if your x64 Visual C++ redistributable files live outside the standard VS 2022 path.
+1. Install Visual Studio 2022 Build Tools, Windows SDK, clang-cl, CMake, Ninja, Python 3.11+ and Git Bash. The test build used clang-cl 20.
+2. Run `git submodule update --init --recursive` and `sh tools/apply_patches.sh` from the repository root.
+3. Run `tools\build.bat Release` in a Windows developer shell. In PowerShell run `.\tools\package.ps1 -SkipBuild` after building. Set `HYP_CRT_DIR` if the x64 Visual C++ redistributable files live outside the standard VS 2022 path.
+4. For Android, follow the [build and signing steps](docs/android.md). Both targets use the same symbol metadata and runtime compiler.
 
 The first build downloads and verifies pinned voice components. [Speech tests](docs/voice.md#building-and-checking) exercise the endpoint, record parser and adaptation. The [VRU reference](docs/vru/README.md) covers English records, protocol observations, hardware measurements and research tools.
 
@@ -95,4 +95,4 @@ This project is licensed under the **GNU General Public License v3.0**; see [COP
 
 Speech recognition uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), ONNX Runtime and the [Zipformer keyword model](https://k2-fsa.github.io/sherpa/onnx/kws/pretrained_models/index.html). See the [third-party notices](src/vru/zipformer/licenses).
 
-The game and its artwork belong to their respective rights holders. The screenshots illustrate the port. Generated game sources and the ROM stay out of the source tree. Release programs contain compiled native code and require the player’s own ROM at runtime.
+The game and its artwork belong to their respective rights holders. The screenshots illustrate the port. The public host build excludes the ROM, statically translated game functions and generated audio microcode.

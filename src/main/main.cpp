@@ -606,6 +606,10 @@ int main(int argc, char** argv) {
             std::freopen("CONOUT$", "w", stderr);
         }
     }
+    // Explorer starts GUI applications without standard streams. LiveRecomp
+    // uses fmt::print even for successful translations, which requires a sink.
+    if (_fileno(stdout) < 0) std::freopen("NUL", "w", stdout);
+    if (_fileno(stderr) < 0) std::freopen("NUL", "w", stderr);
 #endif
     // Unbuffered so runtime/trace output survives a crash when redirected to a file.
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -669,7 +673,6 @@ int main(int argc, char** argv) {
         .entrypoint = recomp_entrypoint,
     };
     recomp::register_game(game);
-    hyp::register_overlays();
 
     std::u8string id = game_id;
     recomp::check_all_stored_roms();
@@ -716,7 +719,10 @@ int main(int argc, char** argv) {
         }
     }
 
-    std::printf("[start] ROM ok, starting the runtime\n");
+    std::printf("[start] ROM ok, compiling game code in memory\n");
+    if (!recomp::load_stored_rom(id) || !hyp::register_overlays()) {
+        exit_error("Could not compile this game locally. Please check the USA ROM and the log.");
+    }
     recomp::rsp::callbacks_t rsp_callbacks{
         .get_rsp_microcode = get_rsp_microcode,
     };

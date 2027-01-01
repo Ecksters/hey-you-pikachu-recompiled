@@ -1,6 +1,6 @@
 # Hey You, Pikachu! • Windows and Android
 
-Bring your own USA N64 game file (NPGE). The uncompressed big-endian .z64 has SHA-1 `da1a1e47a86720f9d54fb2d2d247480041bda824`. The release contains the native program and offline speech model. It includes no ROM or save.
+Bring your own USA N64 game file (NPGE). The uncompressed big-endian .z64 has SHA-1 `da1a1e47a86720f9d54fb2d2d247480041bda824`. Your device compiles the game routines from the verified ROM into memory at startup. The download contains the host, runtime compiler, address map and offline speech model. It includes no ROM, compiled game routines or save.
 
 ## Windows x64
 

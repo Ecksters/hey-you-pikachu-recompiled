@@ -49,32 +49,13 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime)
 
 target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/rt64/src)
 
-# RecompiledFuncs — N64Recomp output (regenerate with tools/regen.sh)
-add_library(RecompiledFuncs STATIC)
-target_compile_options(RecompiledFuncs PRIVATE
-    -fno-strict-aliasing
-    -Wno-unused-variable
-    -Wno-implicit-function-declaration
-)
-if (MSVC)
-    target_compile_options(RecompiledFuncs PRIVATE /FI${CMAKE_SOURCE_DIR}/include/hyp_extra_decls.h)
-else()
-    target_compile_options(RecompiledFuncs PRIVATE -include ${CMAKE_SOURCE_DIR}/include/hyp_extra_decls.h)
-endif()
-if (ANDROID)
-    # ARM64 has FMA: without this the compiler fuses a*b+c (one rounding instead of two), so the
-    # game's float maths drifts from the N64 and from the x86 build.
-    target_compile_options(RecompiledFuncs PRIVATE -ffp-contract=off)
-endif()
-target_include_directories(RecompiledFuncs PRIVATE
-    ${CMAKE_SOURCE_DIR}/include
-    ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/ultramodern/include
-    ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/librecomp/include
-    ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/N64Recomp/include
-)
-file(GLOB FUNC_C_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.c)
-file(GLOB FUNC_CXX_SOURCES ${CMAKE_SOURCE_DIR}/RecompiledFuncs/*.cpp)
-target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
+# No ROM or generated game routines are inputs to the host build.
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+set(layout "${CMAKE_CURRENT_BINARY_DIR}/runtime_layout.inc")
+add_custom_command(OUTPUT "${layout}"
+    COMMAND "${Python3_EXECUTABLE}" -I tools/runtime_layout.py "${layout}"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    DEPENDS tools/runtime_layout.py syms/hyp.syms.toml syms/runtime.txt VERBATIM)
 
 if (ANDROID)
     add_library(HeyYouPikachuRecompiled SHARED)
@@ -103,10 +84,12 @@ target_sources(HeyYouPikachuRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/overlay_hooks.cpp
     ${CMAKE_SOURCE_DIR}/src/vru/vru.cpp
     ${CMAKE_SOURCE_DIR}/src/vru/vru_mic.cpp
-    ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
+    ${CMAKE_SOURCE_DIR}/src/main/audio_rsp.cpp
+    ${layout}
 )
 target_compile_definitions(HeyYouPikachuRecompiled PRIVATE HYP_ROM_XXH3=0x9D29140FAB450973ULL)
 target_include_directories(HeyYouPikachuRecompiled PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/N64Recomp/include
     ${CMAKE_SOURCE_DIR}/lib/rt64/src
@@ -147,7 +130,7 @@ if (WIN32)
 endif()
 
 target_link_libraries(HeyYouPikachuRecompiled PRIVATE
-    RecompiledFuncs
+    LiveRecomp
     librecomp
     ultramodern
     rt64
@@ -155,7 +138,6 @@ target_link_libraries(HeyYouPikachuRecompiled PRIVATE
 )
 
 # Pin and verify the host header, target runtime and offline keyword model.
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(voice_dir "${CMAKE_BINARY_DIR}/voice")
 set(model_dir "${CMAKE_BINARY_DIR}/data/models/zipformer")
 if (ANDROID)
@@ -213,4 +195,12 @@ if (NOT ANDROID)
     add_executable(test_adaptation src/vru/zipformer/test_adaptation.cpp)
     target_link_libraries(test_adaptation PRIVATE vru_voice)
     add_test(NAME speech_adaptation COMMAND test_adaptation)
+endif()
+
+# Stamp only the linked Ninja host. Packaging checks both the graph and the
+# digest so an old static executable cannot be packaged after a branch switch.
+if (CMAKE_GENERATOR STREQUAL "Ninja")
+    add_custom_command(TARGET HeyYouPikachuRecompiled POST_BUILD
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/check_runtime_build.py"
+                --record "$<TARGET_FILE:HeyYouPikachuRecompiled>" VERBATIM)
 endif()

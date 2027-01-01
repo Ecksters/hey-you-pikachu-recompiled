@@ -1,0 +1,14 @@
+diff --git a/include/fmt/format.h b/include/fmt/format.h
+index b123bd2..902c8c0 100644
+--- a/include/fmt/format.h
++++ b/include/fmt/format.h
+@@ -1838,5 +1838,9 @@ inline auto find_escape(const char* begin, const char* end)
+   \endrst
+  */
++#if defined(__clang__) && defined(_MSC_VER) && FMT_USE_CONSTEVAL
++#define FMT_STRING(s) s
++#else
+ #define FMT_STRING(s) FMT_STRING_IMPL(s, fmt::detail::compile_string, )
++#endif
+
+ template <size_t width, typename Char, typename OutputIt>

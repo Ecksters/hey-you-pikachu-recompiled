@@ -2,7 +2,7 @@
 #define HYP_GAME_H
 
 namespace hyp {
-    void register_overlays();
+    bool register_overlays();
 }
 
 #endif
