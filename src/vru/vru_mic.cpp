@@ -119,7 +119,7 @@ namespace {
     }
 
     std::atomic_bool java_restart{ false }; // Android: ask the app's AudioRecord to restart
-    std::atomic_bool duck_audio{ false };   // Talk held or an utterance in progress: game sound turned down
+    std::atomic_bool duck_audio{ false };   // lower speaker bleed only while sampling the microphone
     size_t skip_left = 0;                   // phones: samples still to drop at the start of a recording
 
     void feed_samples(const float* s, size_t n) {
@@ -572,9 +572,9 @@ bool hyp::vru::mic_talk_update(bool talk_pressed) {
             finish_recording();
         }
     }
-    // On a phone the speaker is right beside the microphone: the game's own music and voices got
-    // into the recording and were "heard" as words. Turn the game down while Talk is held.
-    duck_audio = talk_pressed || state == State::Recording;
+    // Capture can end before Z is released. Inference uses a private copy
+    // of the samples, so playback can immediately return to normal.
+    duck_audio = state == State::Recording;
     // BUSY itself keeps the game polling after release. The weak-input
     // fallback still needs a synthetic hold when there was no onset.
     return state != State::Idle && !voice_detected;

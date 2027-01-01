@@ -248,6 +248,11 @@ namespace {
             min_frames = std::min(min_frames, (uint32_t)(sample_count / 2));
             max_frames = std::max(max_frames, (uint32_t)(sample_count / 2));
             auto now = std::chrono::steady_clock::now();
+            static auto previous = now;
+            const auto gap = std::chrono::duration_cast<std::chrono::milliseconds>(now - previous).count();
+            previous = now;
+            if (gap >= 30 || !SDL_GetQueuedAudioSize(audio_device))
+                std::printf("[audio] gap %lld ms, queued %u B\n", (long long)gap, SDL_GetQueuedAudioSize(audio_device));
             if (now - window_start >= std::chrono::seconds(1)) {
                 std::printf("[audio] %u buffers/s, %u frames/s (rate %u), per buffer %u..%u, queued %u B\n",
                             calls, frames, sample_rate, min_frames, max_frames, SDL_GetQueuedAudioSize(audio_device));
@@ -269,9 +274,15 @@ namespace {
         }
         // Swap channels to undo the address xor from endianness handling.
         const float scale = audio_volume.load() * (0.5f / 32768.0f);
-        // Muting while the player talks (Android): glide to silence and back across each buffer, no clicks.
+        // Keep the soundtrack audible during Android mic capture. Ramp to -18 dB and back.
         static float duck_gain = 1.0f;
-        const float duck_target = hyp::vru::mic_duck_audio() ? 0.0f : 1.0f; // muted: any leak was "heard" as words
+        const float duck_target = hyp::vru::mic_duck_audio() ? 0.125f : 1.0f;
+        if (hyp_trace_enabled()) {
+            static float previous_target = 1.0f;
+            if (previous_target != duck_target)
+                std::printf("[audio] capture gain %.3f\n", duck_target);
+            previous_target = duck_target;
+        }
         const float duck_start = duck_gain;
         const float duck_step = (duck_target > duck_start ? 0.06f : -0.45f); // fade out fast (~2 buffers), back in gently (~100 ms)
         float duck_end = duck_start + duck_step;
