@@ -5,9 +5,9 @@
 # Needs: the Windows build once (its host file_to_c.exe), Android SDK + NDK, JDK, cmake + ninja.
 set -e
 CONFIG=${1:-Release}
-SDK=${ANDROID_SDK:-D:/AI/tools/android-sdk}
-NDK=${ANDROID_NDK:-$SDK/ndk/28.1.13356709}
-HOST_FILE_TO_C=${HOST_FILE_TO_C:-$PWD/build/win/file_to_c.exe}
+SDK=${ANDROID_SDK:-$LOCALAPPDATA/Android/Sdk}
+NDK=${ANDROID_NDK:-$SDK/ndk/27.1.12297006}
+HOST_FILE_TO_C=${HOST_FILE_TO_C:-$PWD/build/win-Release/file_to_c.exe}
 BUILD_DIR=build/android
 
 if [ ! -f "$HOST_FILE_TO_C" ]; then

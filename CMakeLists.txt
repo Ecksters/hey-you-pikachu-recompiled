@@ -83,7 +83,8 @@ if (ANDROID)
     target_link_libraries(HeyYouPikachuRecompiled PRIVATE SDL2 android log)
     target_compile_definitions(HeyYouPikachuRecompiled PRIVATE RT64_SDL_WINDOW_VULKAN)
 else()
-    add_executable(HeyYouPikachuRecompiled)
+    enable_language(RC)
+    add_executable(HeyYouPikachuRecompiled src/main/windows_icon.rc)
 endif()
 target_sources(HeyYouPikachuRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/main/main.cpp

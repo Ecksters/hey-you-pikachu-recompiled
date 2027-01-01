@@ -89,6 +89,10 @@ namespace {
     ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
         std::printf("[start] SDL video init\n");
         SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#ifdef _WIN32
+        SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "101");
+        SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "101");
+#endif
         SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
         SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");

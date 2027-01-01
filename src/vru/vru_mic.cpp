@@ -149,6 +149,14 @@ namespace {
     }
 
     void open_device() {
+#ifdef __ANDROID__
+        const char* permission = SDL_getenv("HYP_MIC_PERMISSION");
+        if (permission && permission[0] == 'n') {
+            hyp::vru::voice_log("[mic] microphone permission declined, using Words\n");
+            status = hyp::vru::MicStatus::NoMicrophone;
+            return;
+        }
+#endif
         if (device != 0) SDL_CloseAudioDevice(device);
         SDL_AudioSpec want{};
         want.freq = rate;

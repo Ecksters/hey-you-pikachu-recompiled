@@ -21,6 +21,10 @@ public class HypActivity extends SDLActivity {
     @Override
     public void loadLibraries() {
         super.loadLibraries();
+        // LauncherActivity already asked. Avoid a second prompt from SDL capture.
+        boolean allowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        nativeSetenv("HYP_MIC_PERMISSION", allowed ? "yes" : "no");
         HypNative.configureVulkan(getApplicationInfo().nativeLibraryDir, getCodeCacheDir().getAbsolutePath());
     }
 
@@ -100,7 +104,7 @@ public class HypActivity extends SDLActivity {
             if (!g.equals(group)) {
                 group = g;
                 words.add(null);                           // a header row
-                shown.add("— " + g + " —");
+                shown.add("â€” " + g + " â€”");
             }
             words.add(w);
             shown.add("    " + w);
@@ -113,37 +117,19 @@ public class HypActivity extends SDLActivity {
                 if (w != null) HypNative.sayWord(w);
                 else showWords();                          // header tapped: keep the list open
             })
-            .setNeutralButton("Send logs to Claude", (d, which) -> sendLogs())
-            .setPositiveButton(LiveLog.on ? "Live log: ON" : "Live log: off", (d, which) -> {
-                if (LiveLog.on) LiveLog.stop(); else LiveLog.start(this);
-                android.widget.Toast.makeText(this, LiveLog.on
-                    ? "Live log on: the game log and your Talk recordings go to Claude until you turn it off"
-                    : "Live log off", android.widget.Toast.LENGTH_LONG).show();
-            })
+            .setNeutralButton("Copy logs", (d, which) -> copyLogs())
             .setNegativeButton("Close", null)
             .show();
     }
 
-    /**
-     * Sends the current game and voice logs to the report inbox (for problems that don't crash,
-     * like crackling sound), and copies them too in case there is no internet.
-     */
-    void sendLogs() {
-        final String text = "Logs sent from the game on request\n\n--- game log ---\n"
+    void copyLogs() {
+        final String text = "--- game log ---\n"
             + LauncherActivity.readText(new java.io.File(getFilesDir(), LauncherActivity.LOG), 30000)
             + "\n--- voice log ---\n"
             + LauncherActivity.readText(new java.io.File(getFilesDir(), "data/voice.log"), 10000);
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("logs", text));
-        String version = "?";
-        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        final String v = version;
-        android.widget.Toast.makeText(this, "Sending logs...", android.widget.Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            boolean ok = LauncherActivity.postReport("logs", v, text);
-            runOnUiThread(() -> android.widget.Toast.makeText(this,
-                ok ? "Logs sent to Claude" : "Could not send (no internet?). The logs are copied: paste them instead.",
-                android.widget.Toast.LENGTH_LONG).show());
-        }).start();
+        android.widget.Toast.makeText(this, "Logs copied. Review them before sharing.",
+            android.widget.Toast.LENGTH_LONG).show();
     }
 }

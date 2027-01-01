@@ -1,0 +1,10 @@
+encoder.onnx
+decoder.onnx
+joiner.onnx
+tokens.txt
+empty.txt
+english.phone
+custom.phone
+variants.phone
+fallback.phone
+filtered.phone

@@ -274,6 +274,20 @@ bool hyp::input::get_n64_input(int controller_num, uint16_t* buttons, float* x, 
         b |= N64_Z;
     }
 
+    // Keep keyboard diagonals and square-gate pads inside the stick's travel.
+    const float length = std::sqrt(sx * sx + sy * sy);
+    if (length > 1.0f) {
+        sx /= length;
+        sy /= length;
+    }
+
+    // In free movement |X| >= 60 turns in place but still consumes the
+    // change in Y that sets walking speed. Holding Up then stays slow.
+    // From |Y| = 20 the game accepts movement. X = 59 still turns at
+    // the maximum rate (reached at 50). No state or synthetic releases.
+    if (std::abs(sy) >= 20.0f / 85.0f)
+        sx = std::clamp(sx, -59.0f / 85.0f, 59.0f / 85.0f);
+
     *buttons = b;
     *x = std::clamp(sx, -1.0f, 1.0f) * stick_range;
     *y = std::clamp(sy, -1.0f, 1.0f) * stick_range;

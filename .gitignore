@@ -17,3 +17,11 @@ android/third_party/
 reports/
 reports-worker/node_modules/
 reports-worker/.wrangler/
+
+# Private bench outputs and release signing credentials
+/runtime/
+*.wav
+*.p12
+*.jks
+*.keystore
+*.dpapi
