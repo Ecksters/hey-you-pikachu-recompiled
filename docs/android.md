@@ -26,7 +26,7 @@ Needs the Android SDK (`D:/AI/tools/android-sdk`: build-tools 36.1.0, platform 3
     bundled speech assets to files/data/models/zipformer and ask for microphone permission.
     The Words picker remains available without permission.
   - `HypActivity`: SDL's activity (loads `c++_shared`, `SDL2`, `main`) + the controls overlay.
-  - `ControlsView`: on-screen N64 controller in the side bars of the 4:3 picture, multi-touch:
+  - `ControlsView`: on-screen N64 controller over the edges of the picture, multi-touch:
     stick, TALK (= Z, hold and speak), A, B, C buttons, L, R, Start, Words, Hide. Shows what
     the mic heard. `HypNative` = the JNI calls (`src/android/android_glue.cpp`).
   - Words: a list of the words the game listens for right now (grouped); tapping one says it.
@@ -37,8 +37,13 @@ Needs the Android SDK (`D:/AI/tools/android-sdk`: build-tools 36.1.0, platform 3
   no VI/AI events, game clock shifted by the paused time) and the audio; on return RT64
   rebuilds its Vulkan surface from SDL's new ANativeWindow (patch rt64/0003). If Android
   kills the process in the background, the game still starts over (no save states).
-- Full screen: the game activity lays out under the system bars and the camera cutout, so
-  the 4:3 picture is the full screen height. Clock + battery are drawn top-left.
+- Full screen: the game activity lays out under the system bars and camera cutout.
+  Clock and battery are drawn top-left. On Android and Windows, RT64 patch 0009
+  fits the US game's active 279 by 199 pixels inside the window. The 320 by 240
+  buffer includes a 20-pixel border at the top and left and 21 pixels on the
+  other two sides. The original projection keeps its proportions. Wide screens
+  show side bars, narrower windows can retain some space above and below.
+  The patch affects windowed mode too. Other framebuffer sizes use RT64's normal VI path.
 
 ## Vulkan driver selection
 

@@ -1,0 +1,36 @@
+diff --git a/src/render/rt64_vi_renderer.cpp b/src/render/rt64_vi_renderer.cpp
+--- a/src/render/rt64_vi_renderer.cpp
++++ b/src/render/rt64_vi_renderer.cpp
+@@ -3,6 +3,8 @@
+ //
+
+ #include "rt64_vi_renderer.h"
++
++#include <algorithm>
+
+ #include "shared/rt64_hlsl.h"
+ #include "shared/rt64_video_interface.h"
+@@ -108,6 +110,23 @@
+         const hlslpp::float2 fbSdRegion = { float(fbSize.x), float(fbSize.y) };
+         fbHdRegion = computeHDSize(fbSdRegion, resolutionScale, downsamplingScale);
+
++        // Hey You, Pikachu! (US) draws the active picture at [20,299) x [20,219)
++        // inside a 320x240 framebuffer. Fit that picture, keeping the texture and
++        // the game's coordinates intact. The trailing margins are one pixel larger.
++        if (fbSize.x == 320 && fbSize.y == 240 && windowSize.x > 0 && windowSize.y > 0) {
++            const float activeWidth = 279.0f;
++            const float activeHeight = 199.0f;
++            const float scaleY = std::min(float(windowSize.y) / activeHeight, float(windowSize.x) / activeWidth);
++            // The optional widescreen projection already expands the scene horizontally.
++            const float scaleX = std::min(scaleY * float(resolutionScale.x) / float(resolutionScale.y),
++                                          float(windowSize.x) / activeWidth);
++            const float x = (float(windowSize.x) - activeWidth * scaleX) * 0.5f;
++            const float y = (float(windowSize.y) - activeHeight * scaleY) * 0.5f;
++            viewport = RenderViewport(x - 20.0f * scaleX, y - 20.0f * scaleY, 320.0f * scaleX, 240.0f * scaleY);
++            scissor = RenderRect(lround(x), lround(y), lround(windowSize.x - x), lround(windowSize.y - y));
++            return;
++        }
++
+         // Query the VI for the current rendering area.
+         // Scale all the rectangles to the space of the Window.
+         RectI viViewRect = vi.viewRectangle();
