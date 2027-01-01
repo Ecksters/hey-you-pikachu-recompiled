@@ -151,9 +151,14 @@ public class ControlsView extends View {
             lastBits = bits;
             HypNative.setButtons(bits);
         }
-        if (lastX != pad.stickX || lastY != pad.stickY) {
-            lastX = pad.stickX;
-            lastY = pad.stickY;
+        float y = pad.movementY();
+        // Keep the remapped vector in the unit circle so the native input
+        // normalizer doesn't shrink the initial walking step.
+        float x = pad.stickX;
+        if (x * x + y * y > 1) x = Math.copySign((float) Math.sqrt(1 - y * y), x);
+        if (lastX != x || lastY != y) {
+            lastX = x;
+            lastY = y;
             HypNative.setStick(lastX, lastY);
         }
         invalidate();

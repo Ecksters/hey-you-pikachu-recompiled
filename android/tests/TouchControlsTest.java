@@ -39,6 +39,38 @@ public final class TouchControlsTest {
         }
     }
 
+    // A roll through the vertical dead zone must reach the game's speed cap
+    // without a release, even when each drag sample moves only a few pixels.
+    private void roll() {
+        for (int side : new int[]{-1, 1}) {
+            for (int direction : new int[]{-1, 1}) {
+                float x = pad.rails ? pad.baseX : 150, y = pad.height * .70f;
+                pad.down(9, x, y);
+                int previous = 0;
+                for (int angle = 0; angle <= 90; angle++) {
+                    double radians = Math.toRadians(angle);
+                    pad.move(9, x + side * 90 * (float) Math.cos(radians),
+                                y - direction * 90 * (float) Math.sin(radians));
+                    int raw = (int) (direction * pad.stickY * 85);
+                    int value = (int) (direction * pad.movementY() * 85);
+                    check(value >= previous && value <= 85, "Non-monotonic stick");
+                    if (raw < 20) check(value == 0, "Unintended movement while turning");
+                    if (previous == 0 && value != 0)
+                        check(value >= (direction > 0 ? 32 : 41), "Slow first walking sample");
+                    if (raw >= 60) check(value == raw, "Full diagonal changed");
+                    previous = value;
+                }
+                check(previous == 85, "Full travel");
+                pad.move(9, x, y - 15);
+                press(2, R);
+                check(pad.movementY() == pad.stickY, "Look lost fine control");
+                pad.up(2);
+                pad.up(9);
+                check(pad.movementY() == 0, "Stale walking input");
+            }
+        }
+    }
+
     private void play() {
         check(press(1, WORDS) == WORDS && press(2, MORE) == MORE, "Host actions");
         press(4, Z);
@@ -96,16 +128,19 @@ public final class TouchControlsTest {
     public static void main(String[] args) {
         TouchControlsTest test = new TouchControlsTest();
         test.layout(840, 378, 0, 0, true);
+        test.roll();
         test.play();
         test.layout(840, 378, 24, 0, false);
         test.layout(840, 378, 0, 24, false);
         test.layout(840, 378, 22, 0, true);
         test.layout(720, 405, 0, 0, false);
+        test.roll();
         test.play();
         test.layout(640, 360, 0, 0, false);
         test.layout(800, 360, 0, 0, true);
         test.layout(1024, 768, 0, 0, false);
         test.layout(1280, 800, 0, 0, false);
+        test.roll();
         test.play();
         test.layout(1440, 600, 0, 0, false);
         System.out.println("Touch controls passed");

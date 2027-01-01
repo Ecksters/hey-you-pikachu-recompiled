@@ -160,12 +160,27 @@ final class TouchControls {
         if (stickPointer == id) {
             float dx = x - baseX, dy = baseY - y;
             float length = (float) Math.hypot(dx, dy);
-            float scale = length < radius * .12f ? 0 : 1 / Math.max(length, radius);
-            stickX = dx * scale;
-            stickY = dy * scale;
+            float travel = Math.max(length, radius);
+            stickX = length < radius * .12f ? 0 : dx / travel;
+            stickY = length < radius * .12f ? 0 : dy / travel;
         } else {
             for (Key k : keys) if (k.pointer == id) k.move(x, y);
         }
+    }
+
+    // The game sets walking speed from the largest change in Y, even though
+    // sub-20 samples don't start walking. A thumb roll through 18, 21, 24...
+    // can leave speed near the minimum all the way to full deflection.
+    // Keep the knob continuous. Only shape the touch samples sent to the game.
+    float movementY() {
+        if ((buttons() & R) != 0) return stickY; // Hold-to-look needs fine aiming.
+        float y = Math.abs(stickY) * 85;
+        if (y < 20) return 0;
+        if (y >= 60) return stickY;
+        // At 60 Hz the speed cap needs a step of 32 forward or 41 back.
+        // Allow for frame jitter, then blend back to the original diagonal.
+        float start = stickY > 0 ? 34 : 44;
+        return Math.copySign((start + (y - 20) * (60 - start) / 40) / 85, stickY);
     }
 
     void up(int id) {
