@@ -27,6 +27,7 @@
 #include "hyp_trace.h"
 #include "hyp_vru.h"
 #include "speech_endpoint.h"
+#include "speech_preview.h"
 
 namespace {
     using clock_type = std::chrono::steady_clock;
@@ -42,6 +43,7 @@ namespace {
     State state = State::Idle;
     hyp::vru::ListenSession active_session{}, recording_session{};
     uint64_t job_id = 0;
+    hyp::vru::SpeechPreview pending_preview;
     clock_type::time_point recognition_deadline;
     SDL_AudioDeviceID device = 0;
     std::string device_name;
@@ -92,7 +94,9 @@ namespace {
             return;
         }
         peak_rms = std::max(peak_rms, rms);
-        switch (endpoint.step(rms)) {
+        const auto event = endpoint.step(rms);
+        if (pending_preview.observe(endpoint, event, rms, utterance.size())) wake.notify_one();
+        switch (event) {
         case Endpoint::Event::Onset:
             heard_speech = voice_detected = true;
             break;
@@ -292,7 +296,6 @@ namespace {
             return;
         }
         preroll.clear();
-        ++job_id;
         recognition_deadline = clock_type::now() + std::chrono::seconds(3);
         state = State::Recognizing;
         wake.notify_all();
@@ -309,16 +312,24 @@ namespace {
     }
 
     void recognizer_thread() {
+        hyp::asr::Result preview;
+        uint64_t preview_job = 0;
+        size_t preview_size = 0;
+        bool unique_hit = false;
         for (;;) {
             std::vector<float> audio;
             uint64_t current_job;
             hyp::vru::ListenSession session;
             bool had_voice = false;
+            bool predict = false, reuse = false;
             size_t lead = 0;
             float context_limit = 0;
             {
                 std::unique_lock lock{ mutex };
-                wake.wait(lock, [] { return reopen_requested || state == State::Recognizing; });
+                wake.wait(lock, [] {
+                    if (pending_preview.pending && state == State::Recording) return true;
+                    return reopen_requested || state == State::Recognizing;
+                });
                 if (reopen_requested) {
                     reopen_requested = false;
                     std::string name = device_name;
@@ -328,13 +339,24 @@ namespace {
                 }
                 current_job = job_id;
                 session = recording_session;
-                audio.swap(utterance);
+                predict = state == State::Recording;
+                pending_preview.pending = false;
+                if (predict) {
+                    audio.assign(utterance.begin(), utterance.begin() + pending_preview.start);
+                } else {
+                    reuse = pending_preview.can_reuse(endpoint, job_id, preview_job, preview_size,
+                                                     unique_hit, utterance);
+                    audio.swap(utterance);
+                }
                 had_voice = voice_detected;
                 lead = quiet_lead;
                 context_limit = peak_rms * 0.04f;
             }
 
-            hyp::vru::voice_log("[mic] recognizing %.2f s audio\n", audio.size() / double(rate));
+            if (predict)
+                audio.resize(audio.size() + hyp::vru::SpeechPreview::tail_samples, 0.f);
+            else
+                hyp::vru::voice_log("[mic] recognizing %.2f s audio\n", audio.size() / double(rate));
             auto words = hyp::vru::dictionary();
             auto records = hyp::vru::active_records(session);
             std::vector<vru_kws::Entry> entries;
@@ -342,10 +364,10 @@ namespace {
                 for (size_t i = 0; i < words.size(); ++i)
                     entries.push_back({words[i].name, std::move(records[i])});
             }
-            auto r = hyp::asr::recognize(audio, entries);
+            auto r = reuse ? preview : hyp::asr::recognize(audio, entries);
             // Zipformer's chunk alignment can change a borderline detection.
             // Only retry misses, and never drop context containing speech.
-            if (r.index < 0 && had_voice && lead && audio.size() > lead &&
+            if (!predict && r.index < 0 && had_voice && lead && audio.size() > lead &&
                 std::all_of(audio.begin(), audio.begin() + lead,
                             [context_limit](float x) { return std::abs(x) <= context_limit; })) {
                 std::vector<float> trimmed(audio.begin() + lead, audio.end());
@@ -353,6 +375,19 @@ namespace {
                 retry.seconds += r.seconds;
                 r = std::move(retry);
             }
+            if (predict) {
+                // The same word can be registered in different slots. For those
+                // words retain the exact slot selected from the real tail.
+                unique_hit = r.index >= 0 && size_t(r.index) < words.size() &&
+                    std::count_if(words.begin(), words.end(), [&](const auto& w) {
+                        return w.display == words[r.index].display;
+                    }) == 1;
+                preview_job = current_job;
+                preview_size = audio.size();
+                preview = std::move(r);
+                continue;
+            }
+            if (reuse) hyp::vru::voice_log("[mic] confirmed quiet tail, reused provisional decode\n");
             if (r.index >= 0 && r.index < (int)words.size()) r.text = words[r.index].display;
             save_clip(audio, r.text);
 
@@ -432,7 +467,7 @@ void hyp::vru::mic_init(const std::filesystem::path& model_path, const std::stri
             status = MicStatus::NoModel;
             return;
         }
-        hyp::vru::voice_log("[mic] Zipformer KWS, one CPU thread\n");
+        hyp::vru::voice_log("[mic] Zipformer KWS, single-thread inference per stream, up to 4 concurrent retries\n");
         hyp::vru::voice_log("[mic] speech model loaded in %.2f s\n", std::chrono::duration<double>(clock_type::now() - start).count());
         std::lock_guard lock{ mutex };
         open_device();
@@ -472,6 +507,8 @@ hyp::vru::MicStatus hyp::vru::mic_status() {
 namespace {
     // Begin an utterance (under the lock).
     void start_recording() {
+        ++job_id;
+        pending_preview = {};
         quiet_lead = 0;
 #ifdef __ANDROID__
         // No pre-roll on phones: the 0.3 s before the press is the game's own sound at full volume
