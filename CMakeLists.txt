@@ -191,7 +191,8 @@ add_custom_command(OUTPUT ${voice_files}
 add_custom_target(voice_assets DEPENDS ${voice_files})
 
 add_library(vru_voice STATIC src/vru/asr.cpp src/vru/wav.cpp
-    src/vru/zipformer/us_phones.cpp src/vru/zipformer/vru_kws.cpp)
+    src/vru/zipformer/us_phones.cpp src/vru/zipformer/vru_kws.cpp
+    src/vru/zipformer/speech_adaptation.cpp)
 add_dependencies(vru_voice voice_assets)
 target_include_directories(vru_voice PUBLIC src/vru/zipformer PRIVATE include "${voice_dir}/include")
 target_link_libraries(vru_voice PRIVATE "${voice_link}")
@@ -208,4 +209,7 @@ if (NOT ANDROID)
     add_executable(test_records src/vru/zipformer/test_records.cpp)
     target_link_libraries(test_records PRIVATE vru_voice)
     add_test(NAME vru_records COMMAND test_records)
+    add_executable(test_adaptation src/vru/zipformer/test_adaptation.cpp)
+    target_link_libraries(test_adaptation PRIVATE vru_voice)
+    add_test(NAME speech_adaptation COMMAND test_adaptation)
 endif()

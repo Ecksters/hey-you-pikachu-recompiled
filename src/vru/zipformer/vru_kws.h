@@ -26,7 +26,7 @@ class Recognizer {
     std::string keywords(std::span<const Entry> entries) const;
 
   private:
-    enum class Pass { Normal, Pitch, Filtered };
+    enum class Pass { Normal, Pitch, Filtered, Adaptive };
     std::string build_keywords(std::span<const Entry> entries, Pass pass) const;
     struct Impl;
     std::unique_ptr<Impl> impl;
