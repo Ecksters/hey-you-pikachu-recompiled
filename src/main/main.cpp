@@ -109,6 +109,12 @@ namespace {
         flags |= SDL_WINDOW_VULKAN; // RT64 makes its Vulkan surface from the SDL window
 #endif
 #ifdef __ANDROID__
+        // The graphics thread owns EGL. SDL must leave the native window
+        // unbound even if the device has no Vulkan loader.
+        SDL_SetHint(SDL_HINT_VIDEO_EXTERNAL_CONTEXT, "1");
+        if (const char* api = std::getenv("HYP_GFX_API"); api && std::string(api) == "gles") {
+            flags &= ~SDL_WINDOW_VULKAN;
+        }
         flags |= SDL_WINDOW_FULLSCREEN;
 #endif
         if (std::getenv("HYP_ON_TOP") != nullptr) {
@@ -116,6 +122,13 @@ namespace {
         }
         window = SDL_CreateWindow("Hey You, Pikachu! Recompiled", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                   1280, 960, flags);
+#ifdef __ANDROID__
+        if (!window && (flags & SDL_WINDOW_VULKAN)) {
+            std::printf("[glide] Vulkan window unavailable: %s\n", SDL_GetError());
+            window = SDL_CreateWindow("Hey You, Pikachu! Recompiled", SDL_WINDOWPOS_CENTERED,
+                                      SDL_WINDOWPOS_CENTERED, 1280, 960, flags & ~SDL_WINDOW_VULKAN);
+        }
+#endif
         if (window == nullptr) {
             exit_error(SDL_GetError());
         }
@@ -425,11 +438,13 @@ namespace {
     int SDLCALL on_app_event(void*, SDL_Event* event) {
         switch (event->type) {
             case SDL_APP_WILLENTERBACKGROUND:
+                hyp::renderer::set_glide_paused(true);
                 std::printf("[app] going to the background: game paused\n");
                 ultramodern::set_paused(true);
                 if (audio_device != 0) SDL_PauseAudioDevice(audio_device, 1);
                 break;
             case SDL_APP_DIDENTERFOREGROUND:
+                hyp::renderer::set_glide_paused(false);
                 std::printf("[app] back in the foreground: game resumed\n");
                 if (audio_device != 0) SDL_PauseAudioDevice(audio_device, 0);
                 ultramodern::set_paused(false);

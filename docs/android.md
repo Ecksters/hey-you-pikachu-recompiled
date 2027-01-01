@@ -1,7 +1,7 @@
 # Android port
 
-Same recompiled game, RT64 (Vulkan) and Zipformer as the PC build, packed as an APK for
-arm64 devices with Vulkan 1.1 and the features RT64 requires.
+The arm64 APK runs the recompiled game and Zipformer. It tries RT64 with Vulkan
+first and can fall back to GLideN64 with OpenGL ES 3.0 or newer.
 
 ## Build (Windows host, Git Bash)
 
@@ -53,8 +53,8 @@ bound, variable descriptor count, runtime arrays and non-uniform sampled images)
 and scalar block layout. When an Adreno driver lacks one of these, the app tries
 the bundled Mesa Turnip driver through [libadrenotools](https://github.com/bylaws/libadrenotools).
 Other GPUs, inconclusive probes and devices that already pass use the system driver.
-If Turnip fails the same probe, the system path remains in place and RT64 may
-still reject the device. This check cannot guarantee every Adreno model will work.
+If Turnip fails the same probe, RT64 tries the system driver. A failed RT64
+setup then selects OpenGL ES. Driver support varies by device.
 
 The Android CMake configuration runs `tools/prepare_turnip.py`. It caches SHA-256
 verified loader sources and a [third-party Turnip ARM64 build](https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.0.0-rc07)
@@ -62,6 +62,36 @@ in `build/android/turnip`. The APK contains the libraries and license notices.
 Selection is local to the game process. No root access or system driver changes
 are required. RT64 uses the selected loader for both initial surface creation and
 resume. Look for `[vulkan]` and `RT64 diag: GPU` in `files/data/log.txt`.
+
+## GLideN64 fallback
+
+If SDL cannot create a Vulkan window, the app retries with an ordinary window
+and goes straight to GLES. The same GLES renderer handles RT64 setup errors.
+To force this path for testing, add the following inside the manifest's
+`<application>` element and repackage the APK.
+
+```xml
+<meta-data android:name="SDL_ENV.HYP_GFX_API" android:value="gles" />
+```
+
+Android CMake fetches [GLideN64](https://github.com/gonetz/GLideN64/tree/a04081ad6a966a9413bea63a55f502e0dc98bb18)
+with a pinned archive hash. The APK includes its GPLv2 license notice. Review
+licensing and corresponding source requirements before distributing a build.
+The graphics thread owns the EGL context and recreates the window surface on
+resume. The host passes display lists and VI registers to the upstream renderer,
+including its F3DAM and L3DEX2 handlers. It draws at 2x native resolution, fits
+the active picture, and swaps on VI origin changes. Look for `[glide]` in the log.
+
+On a cold start the host seeds GLideN64's v5 combiner key list for the US title
+screen, speech and electric attacks. Compilation takes extra time at startup.
+GLideN64 keeps device-specific programs under `files/shaders`. Other scenes
+can still compile new programs. Check the key format when updating GLideN64.
+
+Android lowers game sound to 12.5% during microphone capture to limit speaker
+bleed. Full volume returns as recognition starts. With `HYP_TRACE=1`, compare
+`[audio] capture gain`, queue depth and `[glide] presentation gap` alongside
+the recognition messages. Frame gaps of at least 50 ms are logged, including
+initial shader compilation and intentional pauses.
 
 ## Device checks
 
@@ -75,7 +105,12 @@ To repeat the graphics check, use a save past the initial encounter. At the titl
 screen, get Pikachu's attention and say Thunder. Check for branching lightning
 when the cheeks glow. An accepted word or a turning animation alone is insufficient.
 Recorded Thunder and Thunderbolt clips were recognized with the test input path.
-Live microphone accuracy and external controllers still need device testing.
+On the same tablet, removing Turnip from a test APK triggered the automatic
+fallback to GLideN64 on Adreno 615 (ES 3.2). For GLES regression checks, verify
+the bolts, gray stepping stones at the front door and moving ripples in Ochre
+Fishing with a stationary camera. Repeat the attack after a restart to check
+shader caching. Live microphone accuracy and external controllers still need
+device testing.
 
 ## Automatic reports
 

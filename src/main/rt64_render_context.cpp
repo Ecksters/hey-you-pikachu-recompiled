@@ -17,6 +17,9 @@
 
 #include "hyp_render.h"
 #include "hyp_trace.h"
+#ifdef __ANDROID__
+#include <SDL.h>
+#endif
 
 static uint8_t* debug_rdram = nullptr; // for save_vi_framebuffer
 
@@ -552,5 +555,15 @@ float hyp::renderer::RT64Context::get_resolution_scale() const {
 }
 
 std::unique_ptr<ultramodern::renderer::RendererContext> hyp::renderer::create_render_context(uint8_t* rdram, ultramodern::renderer::WindowHandle window_handle, bool developer_mode) {
-    return std::make_unique<hyp::renderer::RT64Context>(rdram, window_handle, developer_mode);
+#ifdef __ANDROID__
+    if (SDL_GetWindowFlags(window_handle) & SDL_WINDOW_VULKAN) {
+        auto rt = std::make_unique<RT64Context>(rdram, window_handle, developer_mode);
+        if (rt->valid()) return rt;
+        std::printf("[glide] RT64 setup failed (%d), trying OpenGL ES\n", int(rt->get_setup_result()));
+    }
+    debug_rdram = rdram;
+    return create_glide_context(rdram, window_handle);
+#else
+    return std::make_unique<RT64Context>(rdram, window_handle, developer_mode);
+#endif
 }

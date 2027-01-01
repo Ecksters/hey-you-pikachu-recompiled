@@ -21,7 +21,7 @@ mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/assets" "$OUT/lib/arm64-v8a"
 "$BT/aapt2.exe" compile --dir android/res -o "$OUT/res/res.zip"
 cp -R build/android/data/models/zipformer "$OUT/assets/"
 cp -R src/vru/zipformer/licenses "$OUT/assets/"
-cp android/LICENSE-Turnip.txt build/android/turnip/LICENSE-*.txt "$OUT/assets/licenses/"
+cp build/android/android/gliden64/LICENSE-GLideN64.txt android/LICENSE-Turnip.txt build/android/turnip/LICENSE-*.txt "$OUT/assets/licenses/"
 cp build/android/turnip/libturnip.so "$OUT/lib/arm64-v8a/"
 "$BT/aapt2.exe" link -o "$OUT/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml \
     --java "$OUT/gen" -A "$OUT/assets" -0 bin --min-sdk-version 26 --target-sdk-version 35 \
