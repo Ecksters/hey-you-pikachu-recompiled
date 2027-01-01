@@ -4,6 +4,12 @@
 set -e
 for dir in patches/*/; do
     sub=$(basename "$dir")
+    # The pause patch edits lines added by the audio pacing patch.
+    if [ "$sub" = N64ModernRuntime ] &&
+       cat "$dir"*.patch | git -C "lib/$sub" apply --reverse --check - 2>/dev/null; then
+        echo "already applied: $dir"
+        continue
+    fi
     for p in "$dir"*.patch; do
         # The full F3DAM transform replaces the scale-only hunk from 0002.
         if [ "$p" = "patches/rt64/0002-f3dam-texture-t-scale.patch" ] &&
