@@ -1,0 +1,368 @@
+List compiled against existing strings in "Hey You, Pikachu!".
+All USA formant values are multiples of 3, regardless #frames.
+
+0003	1	will preceed "t", "p", "ch", "k"
+0006	1	full space as far as I can tell
+0009	3	"ee" in see; between "p" and "i" of pi-ka
+000C	3	a->e slide for variant of apple? (eeple?)	(see 0426)
+000F	3	"e" in here; "ee" in peel
+0012	3
+0015	3	y->a in "many are" (combining "y" and "a")
+0018	3	"e" in behind (be-hind)
+001B	3	"e" in electric (ee-lec, dandelion when voiced	(see 0426)
+001E	3	"y" in ruby-ring
+0021	3	"e" in green, dreamy, venusaur
+0024	3	"e" in me, P"i"kachu, butterfr"ee", peach, sweet, beach-nut; "y" in daisy, lily, ruby, okay	(see 0426)
+0027	3	"e" in gimme; "ea" in leaf; "y" in smelly, sticky, spiky, dreamy, sunny, da"i"sy	(see 0426)
+002A	3	[2A, 2D, 30, 39, 45 close enough to have same deviation]
+002D	3
+0030	3
+0033	3
+0036	3
+0039	3
+003C	3	"i" in lily, silver
+003F	3
+0042	3	"i" from bring, gimme, flying, watering, thing, incorrect, running, swing	(see 0429)
+0045	3	"i" in it, electric, terrif"i"c, sticky, p"e"tunia, harmonica	(see 0429)
+0048	3	"i" in this, give, terr"i"fic, leafwhistle, listen, oddish
+004B	3	[04B, 04E, 051, 054, 057 report same deviance]
+004E	3
+0051	3
+0054	3
+0057	3
+005A	3	[same deviance as 069]
+005D	3	"e" in Ambrella, smelly, shell, bluebell, yellow, hello (0408)
+0060	3
+0063	3	"ii" like sound in open (pin); "a" in many
+0066	3	"e" in get, next, red, incorrect, Ekans (Ek, not Eek!-ens)	(see 042C)
+0069	3	"e" in lets, sesame, chestnut, f"ea"ther, n"e"ver, treasure, chest, left
+006C	3	[06C, 06F, 072, 075, 078 report same deviance]
+006F	3
+0072	3
+0075	3
+0078	3
+007B	3
+007E	3	"a" in "A"lakazam	(see 042F)
+0081	3	"a" in carrot
+0084	3	"a" in dandelion, can, dance, hang, Alakaz"a"m
+0087	3	"a" in that, rat, cat, c"a"bbage, cracked, bad, at, apple, tag	(see 042F)
+008A	3	"a" in raspberry, sapphire, topaz, gastly
+008D	3
+0090	3
+0093	3
+0096	3
+0099	3	"a" in away
+009C	3	"uh" sound in behind (bu-hind)
+009F	3	"a" in balloon; vowel sound falling between p & l in words like apple, f & l words like truffle, st & l words like whistle, ee & l in peel, b & l in marble, t & l in squirtle	(see 0432)
+00A2	3	"e" in terrific; "a" in around
+00A5	3	"a" in sesame; "uh" sound in open, the, golden, come, on"io"n when pronounced like "yion", dandeli"o"n, coc"o"nut, skunk-bloss"o"m, cann"o"n	(see 0432)
+00A8	3	c"u"p, l"u"ck, the "a" in pika, Ambrell"a", petunia; carr"o"t, roast"e"d, waln"u"t, harmonic"a"	(see 0432)
+00AB	3	"a" in was, mega, -"a"saur, Alak"a"zam; "oe" in does
+00AE	3
+00B1	3
+00B4	3
+00B7	3
+00BA	3	"a" in phrase "go 'a'way"
+00BD	3	"a" in slide between ka->h->u
+00C0	3	"u" in bulb ("uh"ish)
+00C3	3
+00C6	3	c"o"me, th"u"nder, "A"mbrella, p"u"mpkin, j"u"mbo, sunny, skunk, sunflower, running	(see 0432)
+00C9	3	"u" in butterfree, nut, coconut, cup, rosebud, jug
+00CC	3	"u" in truffle-top, mushroom; "o" in love
+00CF	3	"ou" in phrase "you in"
+00D2	3
+00D5	3	"ew" in jewel
+00D8	3
+00DB	3	"u" in Doduo
+00DE	3
+00E1	3	"u" in tulip; "you later", but not you on its own
+00E4	3
+00E7	3	"o" in to, shroom, balloon, gloom; "u" in petunia, vileplume
+00EA	3	"u" in Pikachu, you, fruit, ruby
+00ED	3	bl"ue", f"oo"d, ch"oo"se, t"o", d"o"
+00F0	3
+00F3	3
+00F6	3
+00F9	3
+00FC	3
+00FF	3
+0102	3	"u" in bulb, pull (more "oo"ish?)
+0105	3
+0108	3	"o" in onion in some dialects	(see 0435)
+010B	3	"oo" in goodnight, look; "u" in put
+010E	3
+0111	3
+0114	3
+0117	3
+011A	3
+011D	3
+0120	3
+0123	3	"a" in walnut, ball
+0126	3	"o" in sorry if you pronounce the vowel
+0129	3	"o" in on, wrong; "au" in haunter	(see 0438)
+012C	3	"aw" in strawberry, watering, watch; "o" in oddish	(see 0438)
+012F	3	"o" in phrases "it off", "we're off", venom"o"th, tauros
+0132	3	[132, 135, 138, 13B, 13E close enough to have same deviation]
+0135	3
+0138	3
+013B	3
+013E	3
+0141	3	ɑ in British "passing"
+0144	3	"o" in Olivine, polywag ("polygon", not "poe")	(see 0438)
+0147	3
+014A	3	"o" in harmonica, pokem"o"n, Onix	(see 0438)
+014D	3	"o" in thundershock, job, p"o"pcorn, hot, top, ch"o"colate, copper, bottle, box, stop
+0150	3	"o" in skunk-bl"o"ssom, toss, lost; "y" in polywag
+0153	3
+0156	3
+0159	3
+015C	3
+015F	3
+0162	3	[tests identical deviance to 0141]
+0165	3	"i" in "I'll" pronounced without "ah" between I and L	(see 0438)
+0168	3
+016B	3
+016E	3	"a" in ponyta variant (03C3 016E)
+0171	3
+0174	3	"a" in daisy, okay, play; voiced sound in "he"y	(also see 0408)
+0177	3	"ay" in stay (followed by at 0087)
+017A	3	"a" in male when pronounced "mA-ahl"
+017D	3
+0180	3	"ay" in stay (followed by "with")
+0183	3
+0186	3	"a" in catt"ai"l, Ninetales, male with single A sound
+0189	3
+018C	3	"a" in thank; "e" in pokemon
+018F	3	w"ay", s"ay", "eigh"t, pl"ay", gr"ea"t, st"a"ge, b"a"ked, acorn, str"aigh"t, [e+ecute]	(see 042C)
+0192	3	"a" in taste
+0195	3	"y" in flying, try, goodnight (neye-eet)
+0198	3
+019B	3	"i" in dandelion, sapphire (0234); in phrase "I understand"	(see 042F)
+019E	3
+01A1	3
+01A4	3	"I" in phrase "I hate"; "y" in my	(see 042F)
+01A7	3	"i" in wild, vileplume, "I love"	(see 042F)
+01AA	3	"i" in pirate; sapphire (0300)
+01AD	3	"i" in spiny, mind, behind, vowel in I'm	(see 042F)
+01B0	3	b"ye", f"i"ve, "eye", spiky, light, right, vowel in I	(see 042F)
+01B3	3	"i" in Ivysaur, Growlithe; "y" in scyther	(see 042F)
+01B6	3
+01B9	3
+01BC	3
+01BF	3
+01C2	3
+01C5	3
+01C8	3
+01CB	3
+01CE	3	"oi" in boing, coin
+01D1	3
+01D4	3	"oy" in toy, Cloyster; "oi" in Blastoise
+01D7	3
+01DA	3
+01DD	3	"ow" in flower, flowerbud
+01E0	3
+01E3	3
+01E6	3
+01E9	3	"ow" in Growlithe (rounder sound than 020A)
+01EC	3
+01EF	3	"ou" in sound, around, how
+01F2	3	"ou" in out, now
+01F5	3	"ow" in how, house
+01F8	3	"ow" in "throw it"; "o" in going
+01FB	3
+01FE	3	"o" in go, home
+0201	3
+0204	3	"o" in Marowak
+0207	3
+020A	3	"o" in bolt, gold, charc"oa"l, "go left", grow
+020D	3	"o" in "go right"
+0210	3	"o" in don't	(see 043B)
+0213	3	"o" in hello, open, go, so, c"o"conut, poke-*, yell"ow", slowpoke, doduo	(see 043B)
+0216	3	"oa" in roasted, toasted; "o" in jumbo, rosebud, over	(see 043B)
+0219	3	"r" in watering, you're, are ("are"ish)
+021C	3	"r" in incorrect ("or"ish)
+021F	3	"r" in Nidoran ("or"ish)
+0222	3
+0225	3	"r" in st->er->rawberry
+0228	3	"r" in over-here
+022B	3	"r" in polywhirl ("ir"ish), "farther left"
+022E	3	"r" in "farther right"
+0231	3	"r" in never, turn ("ur"ish)
+0234	3	"r" in here, red, try, thunder, herb, silver, copper, bird, later, treasure, squirtle ("er"ish)
+0237	3	"r" in thundershock (r to sh transition), "you're so" transition, butter->free, "over there"
+023A	3	"r" in sorry if you pronounce like a pirate (Arr)
+023D	3	[23A, 23D, 240, 243, and 255 all report same deviance]
+0240	3	"r" in Charizard pronounced "char-a-zard"
+0243	3
+0246	3	"r" in tomorrow, Marowak pronounced "marr", not "mare"(0333)
+0249	3
+024C	3
+024F	3
+0252	3	"r" in harmonica ("ar"ish)
+0255	3	"r" in start, marble, charcoal, Arbok, cardboard ("ar"ish)	(see 0438)
+0258	3	"r" in "many are there", farther, Charzard pronounced "char-zard)
+025B	3
+025E	3
+0261	3
+0264	3
+0267	3
+026A	3
+026D	3
+0270	3
+0273	3	"r" in turnip ("ur")
+0276	3	"r" in sure ("ure")
+0279	3
+027C	3
+027F	3
+0282	3
+0285	3
+0288	3	"r" in Spearow, Fearow ("ear"ish)
+028B	3
+028E	3
+0291	3
+0294	3
+0297	3	"r" in over-here ("er"ish)
+029A	3
+029D	3	"r" in buried ("ur"ish)
+02A0	3
+02A3	3	"r" in gyarados, carrot when "a" not voiced, variant of Paras (03A8 02A3) ("ar"ish)
+02A6	3
+02A9	3	"r" in marowak pronounced "mare"; aerodactyl ("aer"ish)	(see 042C)
+02AC	3
+02AF	3
+02B2	3
+02B5	3
+02B8	3	"r" in there ("air"ish)
+02BB	3
+02BE	3	"r" in sorry ("orr"ish)
+02C1	3
+02C4	3	"r" in forest ("or"ish)
+02C7	3
+02CA	3
+02CD	3
+02D0	3	"r" in snorlax ("or"ish)
+02D3	3
+02D6	3	"r" in corn, acorn ("or"ish)
+02D9	3	"r" in sword, bulbas"aur", cardboard ("oar"ish)
+02DC	3	"r" in horsea ("or"ish)
+02DF	3	"l" in smelly, lily, leaf, listen, polywag, gastly; tulip when pronounced "-lip"
+02E2	3	"l" in lets, play, electric, later, left
+02E5	3	"l" in Ambrella, "I love", Alakazam; tulip when pronounced "-lup"
+02E8	3	"l" in blue, balloon, flowerbud, look, gloom, vilep"l"ume
+02EB	3	"l" in hello, flying, light, dandelion, skunk-blossom, sunflower, yellow, flower
+02EE	3	"l" in bolt, apple, golden, cattail, wild, walnut, shell, truffle-top, bluebell, vi"l"eplume
+02F1	3	"r" from bring, electric, terrific, butterf"r"ee, dreamy; pirate if PI-rit
+02F4	3	"r" in rat, great, Ambrella, raspberry, cracked, red, crate, treasure, straight
+02F7	3	"r" in carrot when "a" voiced, running; trumpet when like truffle; truffle-top; pirate when PI-rut
+02FA	3	"r" in fruit, shroom, ruby, trumpet in some dialects	("roo"ish)
+02FD	3	"r" in st|rawberry, roasted, rosebud, right, throw, try, drop, right; "wr" in wrong
+0300	3	"r" in sapphire (01AA)
+0303	3	"y" sound between "n" and "i" of onion
+0306	3	"y" in yellow
+0309	3	"y" in you're; "i" in petunia
+030C	3	"y" in you, transition between c and u in cute (03C9 030C 00EA)
+030F	3	"y" sound between "ñ" and "a" of piñata; between "e" and "o" of Geodude ("yuh"ish)
+0312	3
+0315	3	"w" in sweet, leafwhistle, with, swing; "u" in quit
+0318	3	"w" in way, away, polywag
+031B	3	"w" in was, what, polywhirl; "o" in one; "u" in squirtle
+031E	3	"w" in woods
+0321	3	"w" in wild, walnut, watering, watch
+0324	3
+0327	3	"m" in man, lemon, sesame, me, dreamy, miss
+032A	3	"m" in smelly, mega, magnet, many
+032D	3	"m" in mushroom
+0330	3
+0333	3	"m" in harmonica, marble, pokemon, my
+0336	3	"m" in I'm, come, Ambrella, pumpkin, jumbo, shroom, come, gloom, vileplume, Alakazam
+0339	3	"n" in turnip when pronounced like "it", spiny, sunny, petunia, harmonica, magnet, running
+033C	3	"n" in next, green, golden, never
+033F	3	second "n" in banana; "n" in turnip when pronounced like "cup"; walnut, beach-nut, ca"nn"on
+0342	3
+0345	3	"n" in goodnight, not, now, no variant (0345 0213)
+0348	3	"n" in no, thunder, on, corn, acorn, dandelion, skunk, sunflower, balloon, can, one, pokemon, don't, dance, sound
+034B	3	"ng" in phrases "bring it", "hang in"
+034E	3	"ng" in flying
+0351	3	"ng" in "running away"
+0354	3
+0357	3	"ng" in "hang on", "wrong way"
+035A	3	"ng" in finger, boing, watering, ring, thing, wrong; sometimes for "nk" like "thank you"
+035D	3	"ch" in phrase "catch it"; preceeded by 0003
+0360	3	"ch" in choose, peach, chestnut, beach-nut, charcoal, chest; usually preceeded by 0003
+0363	3	"j" in Jigglypuff, Jinx; "g" in geodude, magikarp, Pidgey
+0366	3	"j" in job, jumbo, jug, jewel; "g" in stage, cabbage (ba as in "bit"); "dg" sounds like "behindjoo"; preceeded by 0006
+0369	2	"th" in this
+036C	2	"th" in that, the, feather, with, there
+036F	2	'b' in banana, beach-nut, ruby; behind (bee-hind); cabbage when pronounced with "i"t sound [036F 0042 0045]
+0372	2	"b" in baked, blue"b"ell, bad, back, buried; preceeded by 0006
+0375	2	"b" in butterfree, balloon, marble, bird, behind (bu-hind); "b"ulb when before (00C0); rosebud before (00C9)
+0378	2	"b" in "b"ulb when before (0102)
+037B	2	"b" in bye, bolt, boing, ball, bottle; preceeded by 0006 in jumbo, cardboard
+037E	2	"b" from bring, preceeded by 0006 in job, Ambrella, herb, blue, bul"b", skunk-blossom
+0381	2	"d" in disc, oddish, dig; dandelion when pronounced "-dee-" (001B); preceeded by 0006
+0384	2	"d" in toasted-acorn, daisy, "d"andelion, dance
+0387	2	"d" in thunder, golden; dandelion when e not voiced (009F); preceeded by 0006	[note the voice actor sometimes substitutes these "d"s for "t"s, uch as "to"->"da"]
+038A	2	"d" in phrase "Do something", "do that", do"d"uo
+038D	2	"d" in did, don't, "D"oduo
+0390	2	"d" in phrase "wild herb", dreamy, drop; preceeded by 0006 in roasted, red, rosebud, bird, cardboard, goodnight, bad
+0393	2	"g" in give, gimme; preceeded by 0006 in go-"git"-it, tag, "dig it"
+0396	2	"g" in get, gastly; preceeded by 0006
+0399	2	"g" in mega, one variant of "g"ood (g'night)
+039C	2	"g" in good
+039F	2	"g" in give, flag, go, gold, going
+03A2	2	"g" in great, green, gloom; preceeded by 0006 in jug, magnet, dig, polywag
+03A5	2	"p" as in Pika, peach, petunia, peel, drop; usually preceeded by 0003
+03A8	2	"p" in open (before "ii" like sounds); topaz; trumpet when like "pet" (0066)
+03AB	2	"p" in open, copper, apple, "p"umpkin (before "uh" like sounds); trumpet like "put" (00A8)
+03AE	2	"p" in put, pull (start of word)
+03B1	2	"p" starting "p"opcorn, spiky, spiny, poke-*, pirate, pokemon, polywag
+03B4	2	"p" in play, po"p"corn, truffle-top, cupcake, vileplume; usually preceeded by 0003
+03B7	2	"t" in get, hate, sticky, tas"t"e, "cut it"
+03BA	2	"t" in stage, cat"t"ail, "t"aste, stay, tag; usually preceeded by 0003	(used in "baked" when dialect replaced d with t)
+03BD	2	"t" in terrific, later, butterfree; s"t"->er->rawberry, roasted, toas"t"ed, water; "to" in phrase "listen ta' me"
+03C0	2	"t" in to, turnip, petunia; usually preceeded by 0003
+03C3	2	"t" in s"t"art, "t"oasted, top, toy, toss, that when followed by another word, truffle-"t"op; "that-one" transition, but not standalone that (03C6); usually preceeded by 0003
+03C6	2	"t" in star"t", that, it, bolt, great, cute, ca"t"tail, fruit, walnut, "t"ruffle-top, right; t->s, but not t->a; third part of "x" sound; usually preceeded by 0003 (final "t"?)
+03C9	2	"c" in cute, sticky; "k" in spiky, thank, keep
+03CC	2	"c" in cattail, cabbage, carrot, cup"c"ake, poke-*, can, okay
+03CF	2	"k" in s"k"unk, "c"at, ba"ck", Pi"k"achu, co"c"onut, "c"up, harmonica, come, cut; sometimes preceeded by 0003
+03D2	2	"c" in cool, articuno; "k" in Kakuna pronounced (ka-koon-na)
+03D5	2	"c" in corn, acorn, coin, copper; "ck" in cracked, "c"oconut, char"c"oal, cardboard, loo"k"; "q" in squirtle, quit
+03D8	2	"ck" in thundershock, baked, "c"racked, crate; preceeded by 0003 in electri"c", cupca"k"e, terrific, skunk-blossom, disc, incorrect; first part of "x" sound
+03DB	3	"s" in choose, daisy, how's, does, possibly closer to a z
+03DE	3	"s" in was ("was great") or ras->z->pberry, rosebud, phrase "that's wrong", its; "z" in topaz, Alakazam
+03E1	3
+03E4	3	"s" in treasure
+03E7	3	"v" in give, love, venusaur, Ivysaur when "ee" sound (0027)
+03EA	3	"v" in silver, over, never, vileplume, Ivysaur when "a" sound (00AB)
+03ED	3	"f" in terrific
+03F0	3	"f" in butterfree, fruit, flying, truffle-top, sunflower, leafwhistle, fine, feather; "ph" in phone, sapphire
+03F3	3	"th" in something
+03F6	3	"th" in thunder, thank, throw
+03F9	3	"s" in silver, toss, see
+03FC	3	"s" in this, start, lets, smelly, sticky; second part of "x" sound
+03FF	3	"sh" in fishing
+0402	3	"sh" in thundershock, shell, shroom; "s" in sure
+0405	3	"h" in here
+0408	3	"h" in hey, hate, hang, hello (005D)
+040B	3	"h" in hello, herb; slide between "a->h->u"
+040E	3
+0411	3	"h" in hot, how, harmonica, house, behind, how, haunter; transition between f & w in leafwhistle; preceeds "wh" (031B) in what (switching wh to hw?) and "w" (321) in why
+0414	3
+0417	3
+041A	3
+041D	3
+0420	3
+0423	3
+0426	1	preceeds vowel sound (000C, 001B, 0024, 0027) at start of word; electric, apple, ekans, eat, eevee
+0429	1	preceeds vowel sound (0042, 0045) at start of word; incorrect, its
+042C	1	preceeds vowel (0066, 018F, 02A9) at start of word; Acorn, Aerodactyl
+042F	1	preceeds vowel (007E, 0087, 019B, 01A4, 01A7, 01AD, 01B0, 01B3) at start of word; apple, I'm, I, Alakazam
+0432	1	preceeds vowel sound (009F, 00A5, 00A8, 00C6) at start of word (onion)
+0435	1	preceeds vowel sound (0108) at start of word
+0438	1	preceeds vowel sound (0129, 012C, 0144, 014A, 0165, 0255) at start of word; on, Oddish, Onix, Olivine
+043B	1	preceeds vowel sound (0210, 0213, 0216) at start of word; "o"pen, n"ow", "ou"t, over, okay
+That's all folks!
+
+"x" a combination of: 0003 03D8 03FC 0003 03C6
+X at start of word: 042C 0066 0006 03A2 03FC

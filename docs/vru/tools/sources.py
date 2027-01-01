@@ -1,4 +1,4 @@
-"""Optional local research cache. Fetch only the specified public VRU references."""
+"""Verify the offline VRU archive or optionally fetch a separate comparison cache."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -9,6 +9,7 @@ import urllib.error
 
 ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT/'runtime/vru-reference'
+ARCHIVE = ROOT/'docs/vru/archive'
 MAN = 'https://ultra64.ca/files/documentation/online-manuals/man/'
 JOY = 'https://sites.google.com/site/consoleprotocols/home/nintendo-joy-bus-documentation/n64-specific/voice-recognition-unit'
 FUNCTIONS = ('Init ClearDictionary SetWord CheckWord CountSyllables MaskDictionary '
@@ -74,10 +75,35 @@ def sync(folder, manuals):
             fetch(folder/path, MAN+path)
 
 
+def verify_archive(folder):
+    for key in PASTES:
+        verify((folder / (key + '.txt')).read_bytes(), key)
+    entries = (folder / 'SHA256SUMS').read_text(encoding='utf8').splitlines()
+    files = {p.relative_to(folder).as_posix() for p in folder.rglob('*')
+             if p.is_file() and p.name not in {'.gitattributes', 'README.md', 'SHA256SUMS'}}
+    for line in entries:
+        digest, name = line.split('  ', 1)
+        if name not in files or hashlib.sha256((folder / name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f'Unexpected or changed archive entry: {name}')
+        files.remove(name)
+    if files:
+        raise ValueError(f'Unlisted archive files: {sorted(files)}')
+    return len(entries)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', type=Path, default=CACHE/'sources')
-    parser.add_argument('--manuals', action='store_true')
+    parser.add_argument('--download', action='store_true', help='Fetch original responses into a separate cache')
+    parser.add_argument('--out', type=Path, help='Destination for --download')
+    parser.add_argument('--manuals', action='store_true', help='Include protocol and SDK pages with --download')
     args = parser.parse_args()
-    sync(args.out, args.manuals)
-    print('Verified eight source digests in', args.out)
+    if args.download:
+        folder = (args.out or CACHE/'sources').resolve()
+        if folder.is_relative_to(ARCHIVE):
+            parser.error('Choose a comparison cache outside the checked-in archive.')
+        sync(folder, args.manuals)
+        print('Verified eight source digests in', folder)
+    elif args.out:
+        parser.error('--out requires --download')
+    else:
+        print('Verified', verify_archive(ARCHIVE), 'archive files in', ARCHIVE)

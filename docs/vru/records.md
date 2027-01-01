@@ -1,6 +1,6 @@
 # US sound records and the NPGE word table
 
-Zoinkity's [English sound indices](https://pastebin.com/ajLzRLze) and [US word list](https://pastebin.com/JWwSVUS7) are the starting points. The link in the latter's fourth line leads to a **Japanese vocabulary**. Use the English index page for English codes. The local [rebuild](sources.md) preserves original line numbers, restores missing bytes from the cartridge image and generates searchable tables.
+Zoinkity's [English sound indices](archive/ajLzRLze.txt) and [US word list](archive/JWwSVUS7.txt) are the starting points. The link in the latter's fourth line leads to a **Japanese vocabulary**. Use the English index page for English codes. The local [rebuild](sources.md) preserves original line numbers, restores missing bytes from the cartridge image and generates searchable tables.
 
 ## Record grammar
 

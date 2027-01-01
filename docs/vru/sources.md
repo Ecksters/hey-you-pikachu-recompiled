@@ -4,28 +4,30 @@ These references serve different purposes. The linked SDK chapter describes the 
 
 ## Reading list and original material
 
+The [offline archive](archive/README.md) pairs each local document with its original URL. All tables and figures below are available in the checkout.
+
 See [the original English hardware experiments](hardware.md) for independent physical tests and a pinned Mupen64Plus comparison. The [bench instructions](../../hardware/README.md) link the transport implementation from Raphnet.
 
 | Source | Use and limitations |
 |---|---|
 | [Retro Gamer 2025/1, p. 17](https://www.retro-gamer.de/wp-content/uploads/2024/11/RetroGamer_2025-1_Leseprobe.pdf#page=17) | Hardware overview reporting incompatibility between the US and Japanese accessories. For the US compatibility check see the [actual game routine](joybus.md). |
-| [Programming manual §26.8, original frameset](https://ultra64.ca/files/documentation/online-manuals/man/pro-man/pro26/index26.8.html) · [chapter body](https://ultra64.ca/files/documentation/online-manuals/man/pro-man/pro26/26-08.html) · [later rendering](https://ultra64.ca/files/documentation/online-manuals/man-v5-2/allman52/pro-man/pro26/26-08.htm) | Hardware, controller interaction, Japanese recognition, function descriptions, diagrams and precautions. The URL with “index” alone can look empty to text extraction. The body and 23 chapter images carry the information. |
-| [Console Protocols, Voice Recognition Unit](https://sites.google.com/site/consoleprotocols/home/nintendo-joy-bus-documentation/n64-specific/voice-recognition-unit) | Controller-level observations, timing, gain examples, embedded tables and links to Zoinkity's work. Some captions are provisional. The nine embedded tables can be missed by text-only readers. |
-| [ajLzRLze](https://pastebin.com/ajLzRLze) | English index table. 361 codes with duration and acoustic notes, including blank descriptions and end notes. Original spelling and uncertainty stay in the source file. |
-| [JWwSVUS7](https://pastebin.com/JWwSVUS7) | 640 US rows and debug names. The header's kana link is the wrong decoding reference for English. Three repaired rows are documented in [US records](records.md). |
-| [TcsfwpSM](https://pastebin.com/TcsfwpSM) | Early operational notes. Compare with the later description before implementing control semantics. |
-| [6UiErk5h](https://pastebin.com/6UiErk5h) | Expanded packet, validation, region, registration, masking, control and result notes. Some pseudocode conflicts with the traces. |
-| [5Fr9G36N](https://pastebin.com/5Fr9G36N) | US accessory test log. Its registrations differ from the game's US dictionary, even for a matching size. |
-| [rNe7CQNf](https://pastebin.com/rNe7CQNf) | Japanese route log with annotated words, repeated load and bad-packet markers. |
-| [kzMQBeTq](https://pastebin.com/kzMQBeTq) | Japanese Pikachu vocabulary, 597 rows, 572 distinct kana strings. Preserve duplicates and variants. The ordering is not a US-to-JP translation key. |
-| [z7qbnviN](https://pastebin.com/z7qbnviN) | Japanese Densha vocabulary. 39 addressed entries with kana, romanizations and meanings, plus eight separate weather terms. The first captured registration order runs opposite to the listed address order. |
+| [Programming manual §26.8, original frameset](https://ultra64.ca/files/documentation/online-manuals/man/pro-man/pro26/index26.8.html) · [chapter body](archive/vrs.md) · [later rendering](archive/vrs-v52.md) | Hardware, controller interaction, Japanese recognition, function descriptions, diagrams and precautions. The URL with “index” alone can look empty to text extraction. The body and 23 chapter images carry the information. |
+| [Console Protocols, Voice Recognition Unit](archive/console-protocols.md) | Controller-level observations, timing, gain examples, embedded tables and links to Zoinkity's work. Some captions are provisional. The nine embedded tables can be missed by text-only readers. |
+| [ajLzRLze](archive/ajLzRLze.txt) | English index table. 361 codes with duration and acoustic notes, including blank descriptions and end notes. Original spelling and uncertainty stay in the source file. |
+| [JWwSVUS7](archive/JWwSVUS7.txt) | 640 US rows and debug names. The header's kana link is the wrong decoding reference for English. Three repaired rows are documented in [US records](records.md). |
+| [TcsfwpSM](archive/TcsfwpSM.txt) | Early operational notes. Compare with the later description before implementing control semantics. |
+| [6UiErk5h](archive/6UiErk5h.txt) | Expanded packet, validation, region, registration, masking, control and result notes. Some pseudocode conflicts with the traces. |
+| [5Fr9G36N](archive/5Fr9G36N.txt) | US accessory test log. Its registrations differ from the game's US dictionary, even for a matching size. |
+| [rNe7CQNf](archive/rNe7CQNf.txt) | Japanese route log with annotated words, repeated load and bad-packet markers. |
+| [kzMQBeTq](archive/kzMQBeTq.txt) | Japanese Pikachu vocabulary, 597 rows, 572 distinct kana strings. Preserve duplicates and variants. The ordering is not a US-to-JP translation key. |
+| [z7qbnviN](archive/z7qbnviN.txt) | Japanese Densha vocabulary. 39 addressed entries with kana, romanizations and meanings, plus eight separate weather terms. The first captured registration order runs opposite to the listed address order. |
 | [Gopher64 VRU implementation](https://github.com/gopher64/gopher64/blob/main/src/device/controller/vru.rs) | Comparison implementation for host code. Inspect the version being compared. It is independent of the SDK reference. |
 
 All eight Pastebins above are attributed to Zoinkity by the Console Protocols page. The page links the English index twice. There are eight distinct documents. Source IDs double as local filenames. Additional leads include [Zoinkity's publication list](https://pastebin.com/u/Zoinkity), [Densha's VRS test menu](https://tcrf.net/Densha_de_GO!_64/en#VRS_Test) and the [historical HLE discussion](https://www.emutalk.net/threads/55279-Hey-You!-Pikachu-Possible-HLE-Implementation). These are leads for further research. They do not establish hardware semantics here.
 
 ### SDK function index
 
-The individual pages are [Init](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceInit.html), [ClearDictionary](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceClearDictionary.html), [SetWord](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceSetWord.html), [CheckWord](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceCheckWord.html), [CountSyllables](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceCountSyllables.html), [MaskDictionary](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceMaskDictionary.html), [StartReadData](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceStartReadData.html), [GetReadData](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceGetReadData.html), [StopReadData](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceStopReadData.html) and [ControlGain](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceControlGain.html). See also the [corrected count type](https://jrra.zone/n64/doc/n64man/os/osVoiceClearDictionary.htm).
+The individual pages are [Init](archive/osVoiceInit.md), [ClearDictionary](archive/osVoiceClearDictionary.md), [SetWord](archive/osVoiceSetWord.md), [CheckWord](archive/osVoiceCheckWord.md), [CountSyllables](archive/osVoiceCountSyllables.md), [MaskDictionary](archive/osVoiceMaskDictionary.md), [StartReadData](archive/osVoiceStartReadData.md), [GetReadData](archive/osVoiceGetReadData.md), [StopReadData](archive/osVoiceStopReadData.md) and [ControlGain](archive/osVoiceControlGain.md). See also the [corrected count type](archive/osVoiceClearDictionary-1999.md).
 
 ## Rebuild from the library root
 
@@ -33,11 +35,13 @@ Python 3.10 or newer suffices for the verifier, downloader and extraction. Only 
 
 ```powershell
 python -B docs/vru/tools/test_reference.py
-python -B docs/vru/tools/sources.py --manuals
+python -B docs/vru/tools/sources.py
 python -B docs/vru/tools/build.py --rom "C:\path\to\your-own-NPGE.z64"
 ```
 
-Add `--catalog runtime/catalog.json` to the last command to compare a local game catalog against the cartridge. If only the eight raw references are needed, omit `--manuals`. The local raw responses are under `runtime/vru-reference/sources`. If a host is unavailable, place the original raw .txt responses there without changing their line endings. The source tool verifies the eight SHA-256 digests in [sources.py](tools/sources.py). A different revision deserves review before changing the expected digests. It reuses cached files. Online mirrors may change independently. The chapter body is `sources/pro-man/pro26/26-08.html`. JavaScript-heavy pages and external navigation may still require the original site.
+Add `--catalog runtime/catalog.json` to the last command to compare a local game catalog against the cartridge. The tools use the checked-in archive by default. The verifier checks [SHA256SUMS](archive/SHA256SUMS) and the independent raw response digests pinned in [sources.py](tools/sources.py). Investigate differences before updating either.
+
+For an optional comparison with the live sources, run `python -B docs/vru/tools/sources.py --download --manuals`. This reuses or fills the separate `runtime/vru-reference/sources` cache with raw responses from the original Pastebins, Console Protocols and the first manual mirror. Omit `--manuals` to fetch just the eight Pastebins. Pass `--sources runtime/vru-reference/sources` to `build.py` to test that cache. This does not refresh the checked-in snapshots.
 
 For the optional HTML reader, after building tables, run these commands in a Python environment with the Markdown package installed.
 
@@ -67,4 +71,4 @@ Open `runtime/vru-reference/index.html` locally. The reader searches embedded ta
 
 Use [build.py](tools/build.py) for exact-image extraction, [trace.py](tools/trace.py) for the **specific post-transaction format** and [test_reference.py](tools/test_reference.py) for offline vectors. The decoder validates the two known logs. A new capture with masks, interleaved writes, other opcodes or lost blocks needs a transport-aware assembler. Do not infer success from concatenating arbitrary adjacent writes.
 
-The project tracks the guide, tools and two small derived summary tables. Original third-party materials, the full word catalog, per-line dumps and the HTML reader's output stay local under the ignored runtime directory. No recordings are needed to reproduce these tables. Do not package that directory with the voice model or commit it to a public repository.
+The project tracks the archive, guide, tools and two small derived summary tables. The full cartridge-derived word catalog, per-line dumps and the HTML reader's output stay local under the ignored runtime directory. No recordings are needed to reproduce these tables. Do not package that directory with the voice model or commit it to a public repository.

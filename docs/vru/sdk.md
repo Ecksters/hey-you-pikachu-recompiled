@@ -2,7 +2,7 @@
 
 **Scope.** This chapter documents the Japanese accessory. Every SDK limit, state description, gain value and timing below belongs to that reference unless independent US evidence is cited. Use the [English code map](implementation.md) for the US ABI and the [capture comparison](joybus.md) for observed wire behavior. In particular, do not set an English endpoint timer to 400 ms or enforce a 10-second cutoff from this manual alone.
 
-The [programming manual, §26.8](https://ultra64.ca/files/documentation/online-manuals/man/pro-man/pro26/26-08.html) describes a Japanese VRS. Its first sections cover hardware, capabilities and software flow. The [later manual](https://ultra64.ca/files/documentation/online-manuals/man-v5-2/allman52/pro-man/pro26/26-08.htm) helps interpret broken characters and types in the earlier HTML. For packet fields use [Joybus](joybus.md). For English input use [US records](records.md).
+The [programming manual, §26.8](archive/vrs.md) describes a Japanese VRS. Its first sections cover hardware, capabilities and software flow. The [later manual](archive/vrs-v52.md) helps interpret broken characters and types in the earlier HTML. For packet fields use [Joybus](joybus.md). For English input use [US records](records.md).
 
 ## Physical and recognition model
 
@@ -18,7 +18,7 @@ The published system recognizes a single utterance without prior training by the
 2. Load the intended number of entries. Each successful registration gets the next zero-based index. Preserve different pronunciations of one command as different slots. Apply an optional availability mask after registration.
 3. Start listening, indicate when input is possible and poll for the result. The manual allows polling once per game frame. Observe `cmd_status` on pending calls. A caller can react to voice onset well before an answer exists.
 4. When a result arrives, check the valid count, warning flags, candidate range and quality. The game owns the decision to retry or act. If there is no candidate, never dispatch slot zero by default. Begin a fresh listen for the next utterance. To change dictionaries while active, stop recognition before clearing.
-5. Restrict the active vocabulary when possible. Short similar words increase ambiguity. Breathing, coughing and environmental sound can trigger recognition. The manual recommends gating input and delaying the speak cue until the device is ready. See [the example and precautions](https://ultra64.ca/files/documentation/online-manuals/man/pro-man/pro26/26-08.html#07).
+5. Restrict the active vocabulary when possible. Short similar words increase ambiguity. Breathing, coughing and environmental sound can trigger recognition. The manual recommends gating input and delaying the speak cue until the device is ready. See [the example and precautions](archive/vrs.md#07).
 
 ### Library entry points
 
@@ -27,7 +27,7 @@ All return a signed status with 0 indicating success, except the void syllable c
 | Call | Inputs and effect | Details to preserve |
 |---|---|---|
 | `osVoiceInit` | SI queue, handle, channel | Initializes both control state and device. Do this before device operations. |
-| `osVoiceClearDictionary` | Handle and unsigned 8-bit requested count | 1–255. Resets dictionary registration. The old page's `us` type is a typo. [Correct declaration](https://jrra.zone/n64/doc/n64man/os/osVoiceClearDictionary.htm). |
+| `osVoiceClearDictionary` | Handle and unsigned 8-bit requested count | 1–255. Resets dictionary registration. The old page's `us` type is a typo. [Correct declaration](archive/osVoiceClearDictionary-1999.md). |
 | `osVoiceSetWord` | Handle and pointer to one word | Pointer interpretation depends on region. A failed registration must not consume a successful slot. |
 | `osVoiceCheckWord` | Japanese word pointer | Software validation of registerable input. Has no handle. Use before user-defined registrations. |
 | `osVoiceCountSyllables` | Japanese word and output pointer to a 32-bit count | Measures semisyllables. Account separately for the per-entry overhead. |
@@ -37,7 +37,7 @@ All return a signed status with 0 indicating success, except the void syllable c
 | `osVoiceStopReadData` | Handle | Interrupts an active recognition cycle. Invalidate outstanding work for that cycle. |
 | `osVoiceControlGain` | Handle and two signed gain selectors | Analog 0 or 1 and digital 0–7. Both default to 0. Out-of-range arguments are invalid. |
 
-The [word-registration page](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceSetWord.html) describes a specific exception to the count check. If registration exhausts dictionary storage, the successfully loaded prefix can still be recognized. Retain its actual length. This differs from stopping early without an overflow. The manual's plural `osVoiceSetWords` in an error example refers to the singular routine.
+The [word-registration page](archive/osVoiceSetWord.md) describes a specific exception to the count check. If registration exhausts dictionary storage, the successfully loaded prefix can still be recognized. Retain its actual length. This differs from stopping early without an overflow. The manual's plural `osVoiceSetWords` in an error example refers to the singular routine.
 
 ### State lives in the handle
 
@@ -55,7 +55,7 @@ Do not require every poller to observe every state. The two logs include 1, 3 an
 
 ### Result memory
 
-The [result contract](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceGetReadData.html) comprises fifteen 16-bit values, 30 bytes total. Use the guest's byte order and memory helpers. The device packet has a different layout.
+The [result contract](archive/osVoiceGetReadData.md) comprises fifteen 16-bit values, 30 bytes total. Use the guest's byte order and memory helpers. The device packet has a different layout.
 
 | Guest offset (hex) | Field | Interpretation |
 |---|---|---|
@@ -95,7 +95,7 @@ The recomp's local constant named `CONT_ERR_VOICE_NO_RESPONSE` carries `0C` on t
 
 Use Shift-JIS, not the bytes of a UTF-8 or UTF-16 host string. The SDK constrains a word to 17 characters and a set to 880 semisyllables, including one overhead unit per entry. For typical five-syllable entries this gives 880 / (10 + 1) = 80. The separate 255-entry limit still applies.
 
-The [SDK tables](https://ultra64.ca/files/documentation/online-manuals/man/pro-man/pro26/26-08.html#06.3) store kana in GIFs. A plain-text scraper loses them. See `t26-08-01.gif` for the code chart, `02.1–7` and `03.1–7` for restrictions and `04` for the caution list. The [later rendering](https://ultra64.ca/files/documentation/online-manuals/man-v5-2/allman52/pro-man/pro26/26-08.htm) resolves the missing long-vowel mark and identifies small tsu.
+The [SDK tables](archive/vrs.md#06.3) store kana in GIFs. A plain-text scraper loses them. See `t26-08-01.gif` for the code chart, `02.1–7` and `03.1–7` for restrictions and `04` for the caution list. The [later rendering](archive/vrs-v52.md) resolves the missing long-vowel mark and identifies small tsu.
 
 - The encoding chart covers the long mark `815B`, full-width hiragana `829F–82F1` and katakana `8340–8396` with the Shift-JIS hole at `837F`. Membership alone is insufficient. Do not accept arbitrary kanji, punctuation or half-width input.
 - The long mark, syllabic nasal, gemination mark and small wa cannot lead. The chart also restricts small ka and ke at the start. Small tsu cannot end a word. A nasal or small tsu cannot immediately precede the long mark. Repeated syllabic nasals, even across scripts, are disallowed.
@@ -103,4 +103,4 @@ The [SDK tables](https://ultra64.ca/files/documentation/online-manuals/man/pro-m
 - Table 4 row 6 lists characters forbidden **after** small tsu. One community description reverses the direction. The SDK caution image also warns about initial small tsu or nasal and invalid followers even if a validation call fails to catch them.
 - In the counting model, an initial standalone vowel costs two half units and a later one costs one. A nasal, lengthener or gemination mark costs one. Consonant-vowel and contracted forms generally cost two, with extra cost for certain medial k/t/c/p onsets without preceding small tsu. Verify ambiguous combinations against the region's software counter. The English timing field is a different encoding.
 
-**Japanese manual only.** The [physical US unit](hardware.md) uses the opposite mask polarity. The published example operates by bit. For slot `i` test `(mask[i >> 3] >> (i & 7)) & 1`, with 1 enabled. For ten words, enabling only slots 0, 7 and 9 yields bytes `81 02` before transport packing. Use ceil(count/8) bytes and clear unused high bits. The [mask page](https://ultra64.ca/files/documentation/online-manuals/man/n64man/os/osVoiceMaskDictionary.html) has an inconsistent prose sentence about one byte per word. Its worked bit numbering and final-byte padding resolve that inconsistency.
+**Japanese manual only.** The [physical US unit](hardware.md) uses the opposite mask polarity. The published example operates by bit. For slot `i` test `(mask[i >> 3] >> (i & 7)) & 1`, with 1 enabled. For ten words, enabling only slots 0, 7 and 9 yields bytes `81 02` before transport packing. Use ceil(count/8) bytes and clear unused high bits. The [mask page](archive/osVoiceMaskDictionary.md) has an inconsistent prose sentence about one byte per word. Its worked bit numbering and final-byte padding resolve that inconsistency.

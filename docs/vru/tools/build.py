@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import struct
 
-from sources import ROOT, CACHE, PASTES, verify
+from sources import ROOT, CACHE, ARCHIVE, PASTES, verify
 from trace import decode, frames, hx, require, table, validate
 
 NPGE = '9a255c6d36177283f1a72e3b2d57750b70f6c0f13c361fd60ae8545ab04aca43'
@@ -53,7 +53,7 @@ def compare(rows, lines):
 
 
 def families():
-    text = (ROOT/'us_phones.cpp').read_text('utf8')
+    text = (ROOT/'src/vru/zipformer/us_phones.cpp').read_text('utf8')
     data = re.findall(r'\{(0x[\da-f]+|\d+),\s*(0x[\da-f]+|\d+),\s*"([^"]*)"\}', text)
     require(data, 'could not find Family rows')
     mapped = {}
@@ -170,6 +170,6 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--rom',type=Path,required=True)
     ap.add_argument('--catalog',type=Path)
-    ap.add_argument('--sources',type=Path,default=CACHE/'sources')
+    ap.add_argument('--sources',type=Path,default=ARCHIVE)
     ap.add_argument('--out',type=Path,default=CACHE/'derived')
     print(json.dumps(build(ap.parse_args()),indent=2))

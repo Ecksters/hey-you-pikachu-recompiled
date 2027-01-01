@@ -25,6 +25,8 @@ Start here when changing VRU behavior. This project converts an utterance plus t
 | What does the current implementation approximate? | [Integration guide, failure cases and test plan](implementation.md) |
 | How do I get the original material and reconstruct the data? | [Sources, local archive and build commands](sources.md) |
 
+The [offline source archive](archive/README.md) includes the eight original raw Pastebins, protocol tables, SDK chapters, diagrams and function references.
+
 ## Follow a command through the system
 
 1. **Host game.** The US game has 640 word rows. In dictionary 2, row 44 (“Thunderbolt”) occupies slot 52. In dictionary 0 the same row occupies slot 44. Those coincident numbers in dictionary 0 make a poor test of slot mapping.

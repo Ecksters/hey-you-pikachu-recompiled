@@ -1,0 +1,50 @@
+801AF380	0x84BC0	ひゃくにじゅうご	hyakunijuugo	one hundred twenty-five
+801AF394	0x84BD4	ひゃくにじゅう	hyakunijuu	one hundred twenty
+801AF3A4	0x84BE4	ひゃくじゅうご	hyakujuugo	one hundred fifteen
+801AF3B4	0x84BF4	ひゃくじゅう		hyakujuu	one hundred ten
+801AF3C4	0x84C04	ひゃくご		hyakugo		one hundred five
+801AF3D0	0x84C10	ひゃく		hyaku		one hundred
+801AF3D8	0x84C18	きゅうじゅうご	kyuujuugo	ninety-five
+801AF3E8	0x84C28	きゅうじゅう		kyuujuu		ninety
+801AF3F8	0x84C38	はちじゅうご	wachijuugo	eighty-five
+801AF408	0x84C48	はちじゅう		wachijuu	eighty
+801AF414	0x84C54	ななじゅうご	nanajuugo	seventy-five
+801AF424	0x84C64	ななじゅう		nanajuu		seventy
+801AF430	0x84C70	ろくじゅうご		rokujuugo	sixty-five
+801AF440	0x84C80	ろくじゅう		rokujuu		sixty
+801AF44C	0x84C8C	ごじゅうご		gojuugo		fifty-five
+801AF458	0x84C98	ごじゅう		gojuu		fifty
+801AF464	0x84CA4	よんじゅうご	yonjuugo	forty-five
+801AF474	0x84CB4	よんじゅう		yonjuu		forty
+801AF480	0x84CC0	さんじゅうご	sanjuugo	thirty-five
+801AF490	0x84CD0	さんじゅう		sanjuu		thirty
+801AF49C	0x84CDC	にじゅうご		nijuugo		twenty-five
+801AF4A8	0x84CE8	にじゅう		nijuu		twenty
+801AF4B4	0x84CF4	じゅうご		juugo		fifteen
+801AF4C0	0x84D00	じゅう		juu		ten
+801AF4C8	0x84D08	かいじょ		kaijyo		cancel
+801AF4D4	0x84D14	せいげん		seigen		limit
+801AF4E0	0x84D20	こうそく		kousoku		high-speed
+801AF4EC	0x84D2C	ていし		teishi		stop
+801AF4F4	0x84D34	けいかい		keikai		restricted
+801AF500	0x84D40	ちゅうい		chiyuui		caution
+801AF50C	0x84D4C	げんそく		gensoku		reduced
+801AF518	0x84D58	しんこう		shinkou		proceed
+801AF524	0x84D64	けいほうあか	keihou aka	red alert
+801AF534	0x84D74	ていしゃ		teisha		stopping (station)
+801AF540	0x84D80	つうか		tsuuka		passing (station)
+801AF548	0x84D88	しゅっぱつけいかい	shuppatsu keikai	departure restricted
+801AF55C	0x84D9C	しゅっぱつちゅうい	shuppatsu chuui	departure caution
+801AF570	0x84DB0	しゅっぱつげんそく	shuppatsu gensoku	departure reduced
+801AF584	0x84DC4	しゅっぱつしんこう	shuppatsu shinkou	departure proceed
+
+
+These words are detected in the VRU test menu:
+きり	fog
+かいせい	clear
+ひょう	hail
+みぞれ	sleet
+ゆき	snow
+くもり	cloudy
+はれ	sunny
+あめ	rain

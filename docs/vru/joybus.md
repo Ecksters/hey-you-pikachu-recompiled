@@ -1,6 +1,6 @@
 # Joybus framing and trace evidence
 
-Read alongside the [Console Protocols VRU page](https://sites.google.com/site/consoleprotocols/home/nintendo-joy-bus-documentation/n64-specific/voice-recognition-unit), Zoinkity's [command notes](https://pastebin.com/TcsfwpSM) and [expanded communication notes](https://pastebin.com/6UiErk5h). The decisive examples below come from the [US log](https://pastebin.com/5Fr9G36N) and [Japanese log](https://pastebin.com/rNe7CQNf). Line numbers are one-based in the original raw files. [trace.py](tools/trace.py) verifies the bytes independently.
+Read alongside the [Console Protocols VRU page](archive/console-protocols.md), Zoinkity's [command notes](archive/TcsfwpSM.txt) and [expanded communication notes](archive/6UiErk5h.txt). The decisive examples below come from the [US log](archive/5Fr9G36N.txt) and [Japanese log](archive/rNe7CQNf.txt). Line numbers are one-based in the original raw files. [trace.py](tools/trace.py) verifies the bytes independently.
 
 ## Transaction boundaries
 
@@ -128,6 +128,6 @@ All 206 responses have nondecreasing distances. Every reported duration is a mul
 ## Gaps and provenance
 
 - The US file is labelled as a US test. It has 59 registrations but only 40 distinct bodies. Twenty consecutive registrations use the same single unit 0423. Only one complete body matches the NPGE catalog (row 282, “stop”). The other sounds are consistent with English train commands. Its title or registration count cannot establish the originating game. Do not merge it with NPGE dictionary 0.
-- JP lines 13 and 3693 request 39 entries each. The first load exactly reverses the address order in [the Densha list](https://pastebin.com/z7qbnviN). The second has 38 decodable entries. Inserting the first load's slot 7, `しんこう`, at bad-packet marker 3729 uniquely restores the sequence. The first transfer is at line 49. **Inferred**, not recovered bytes. An independent source associates this entry with memory `801AF518` and ROM `84D58`. The separate eight weather terms are test-menu entries.
+- JP lines 13 and 3693 request 39 entries each. The first load exactly reverses the address order in [the Densha list](archive/z7qbnviN.txt). The second has 38 decodable entries. Inserting the first load's slot 7, `しんこう`, at bad-packet marker 3729 uniquely restores the sequence. The first transfer is at line 49. **Inferred**, not recovered bytes. An independent source associates this entry with memory `801AF518` and ROM `84D58`. The separate eight weather terms are test-menu entries.
 - Bad-packet marker 30 is in a status exchange following a complete upload. Only marker 3729 has this unambiguous word-order alignment. Preserve all 14 markers, including locations where the lost command cannot be identified. The [rebuild tool](sources.md) leaves raw logs intact and writes a separate inferred view.
 - The [standalone experiments](hardware.md) cover pauses, BUSY abort, duplicate slots, masks and one-word dictionaries. A useful next step is synchronized controller, game, PIF and audio capture, including no match, ambient noise and gain conditions.
