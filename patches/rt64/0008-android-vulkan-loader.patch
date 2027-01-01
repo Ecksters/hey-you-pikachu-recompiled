@@ -1,0 +1,76 @@
+diff --git a/src/vulkan/rt64_vulkan.cpp b/src/vulkan/rt64_vulkan.cpp
+index 1b1fb86..5ab8f3f 100644
+--- a/src/vulkan/rt64_vulkan.cpp
++++ b/src/vulkan/rt64_vulkan.cpp
+@@ -10,6 +10,7 @@
+
+ #if defined(__ANDROID__) && defined(RT64_SDL_WINDOW_VULKAN)
+ #   include <SDL_syswm.h>
++extern "C" PFN_vkGetInstanceProcAddr hypAndroidVulkanLoader();
+ #endif
+
+ namespace RT64 {
+@@ -40,6 +41,28 @@
+ // - Fix resource pools.
+
+ namespace RT64 {
++#if defined(__ANDROID__) && defined(RT64_SDL_WINDOW_VULKAN)
++    // Keep both initial and resumed surfaces on the same loader as the instance.
++    static SDL_bool createAndroidSurface(RenderWindow window, VkInstance instance, VkSurfaceKHR *out) {
++        if (!hypAndroidVulkanLoader()) {
++            return SDL_Vulkan_CreateSurface(window, instance, out);
++        }
++        VkAndroidSurfaceCreateInfoKHR info = {};
++        info.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
++        info.window = static_cast<ANativeWindow *>(androidNativeWindow(window));
++        if (!info.window || !vkCreateAndroidSurfaceKHR) {
++            SDL_SetError("No Vulkan Android surface or native window");
++            return SDL_FALSE;
++        }
++        VkResult result = vkCreateAndroidSurfaceKHR(instance, &info, nullptr, out);
++        if (result != VK_SUCCESS) {
++            SDL_SetError("vkCreateAndroidSurfaceKHR failed (%d)", int(result));
++            return SDL_FALSE;
++        }
++        return SDL_TRUE;
++    }
++#endif
++
+     // Backend constants.
+
+     // Required buffer alignment for acceleration structures.
+@@ -1967,7 +1990,11 @@
+         }
+ #   elif defined(RT64_SDL_WINDOW_VULKAN)
+         VulkanInterface *renderInterface = commandQueue->device->renderInterface;
++#       if defined(__ANDROID__)
++        SDL_bool sdlRes = createAndroidSurface(renderWindow, renderInterface->instance, &surface);
++#       else
+         SDL_bool sdlRes = SDL_Vulkan_CreateSurface(renderWindow, renderInterface->instance, &surface);
++#       endif
+         if (sdlRes == SDL_FALSE) {
+             fprintf(stderr, "SDL_Vulkan_CreateSurface failed with error %s.\n", SDL_GetError());
+             return;
+@@ -2222,7 +2249,7 @@
+             if (nativeWindow == nullptr) {
+                 return false; // still in the background: try again on a later frame
+             }
+-            if (SDL_Vulkan_CreateSurface(renderWindow, renderInterface->instance, &surface) == SDL_FALSE) {
++            if (createAndroidSurface(renderWindow, renderInterface->instance, &surface) == SDL_FALSE) {
+                 fprintf(stderr, "SDL_Vulkan_CreateSurface (window came back) failed: %s\n", SDL_GetError());
+                 surface = VK_NULL_HANDLE;
+                 return false;
+@@ -4164,7 +4191,13 @@
+ #else
+     VulkanInterface::VulkanInterface() {
+ #endif
++#   if defined(__ANDROID__) && defined(RT64_SDL_WINDOW_VULKAN)
++        auto loader = hypAndroidVulkanLoader();
++        if (loader) volkInitializeCustom(loader);
++        VkResult res = loader ? VK_SUCCESS : volkInitialize();
++#   else
+         VkResult res = volkInitialize();
++#   endif
+         if (res != VK_SUCCESS) {
+             fprintf(stderr, "volkInitialize failed with error code 0x%X.\n", res);
+             return;

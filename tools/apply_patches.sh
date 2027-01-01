@@ -11,10 +11,19 @@ for dir in patches/*/; do
             echo "superseded: $p"
             continue
         fi
+        # 0008 revises surface creation inside 0003. Check both as a stack so
+        # Git can reverse them in order without touching the working tree.
+        if [ "$p" = "patches/rt64/0003-android-cross-build.patch" ] &&
+           cat "$p" patches/rt64/0008-android-vulkan-loader.patch |
+               git -C lib/rt64 apply --reverse --check - 2>/dev/null; then
+            echo "already applied: $p"
+            continue
+        fi
         if git -C "lib/$sub" apply --reverse --check "../../$p" 2>/dev/null; then
             echo "already applied: $p"
         else
-            git -C "lib/$sub" apply "../../$p" && echo "applied: $p"
+            git -C "lib/$sub" apply "../../$p"
+            echo "applied: $p"
         fi
     done
 done

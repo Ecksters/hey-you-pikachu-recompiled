@@ -10,6 +10,7 @@ public final class HypNative {
     public static final int L = 0x0020, R = 0x0010;
     public static final int CU = 0x0008, CD = 0x0004, CL = 0x0002, CR = 0x0001;
 
+    static native void configureVulkan(String libraryDir, String cacheDir);
     public static native void setButtons(int buttons);
     public static native void setStick(float x, float y);
     /** Words the game listens for right now, as "group\tword". */

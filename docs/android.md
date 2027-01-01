@@ -1,7 +1,7 @@
 # Android port
 
 Same recompiled game, RT64 (Vulkan) and Zipformer as the PC build, packed as an APK for
-arm64 phones with Vulkan 1.1 (built for the user's Galaxy S24 FE).
+arm64 devices with Vulkan 1.1 and the features RT64 requires.
 
 ## Build (Windows host, Git Bash)
 
@@ -40,10 +40,37 @@ Needs the Android SDK (`D:/AI/tools/android-sdk`: build-tools 36.1.0, platform 3
 - Full screen: the game activity lays out under the system bars and the camera cutout, so
   the 4:3 picture is the full screen height. Clock + battery are drawn top-left.
 
-## Not verified yet
+## Vulkan driver selection
 
-Nothing has run on a phone: speed of RT64 on mobile GPUs, Vulkan feature support, the
-microphone path, and whether controllers work (SDL supports Bluetooth/USB pads; untested).
+SDL opens the system Vulkan loader first. On arm64 Android 9 and newer, the app
+checks a single Qualcomm Adreno GPU for swapchain, descriptor indexing (partially
+bound, variable descriptor count, runtime arrays and non-uniform sampled images)
+and scalar block layout. When an Adreno driver lacks one of these, the app tries
+the bundled Mesa Turnip driver through [libadrenotools](https://github.com/bylaws/libadrenotools).
+Other GPUs, inconclusive probes and devices that already pass use the system driver.
+If Turnip fails the same probe, the system path remains in place and RT64 may
+still reject the device. This check cannot guarantee every Adreno model will work.
+
+The Android CMake configuration runs `tools/prepare_turnip.py`. It caches SHA-256
+verified loader sources and a [third-party Turnip ARM64 build](https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.0.0-rc07)
+in `build/android/turnip`. The APK contains the libraries and license notices.
+Selection is local to the game process. No root access or system driver changes
+are required. RT64 uses the selected loader for both initial surface creation and
+resume. Look for `[vulkan]` and `RT64 diag: GPU` in `files/data/log.txt`.
+
+## Device checks
+
+On a Galaxy Tab S5e (SM-T720, Android 11), the stock Adreno 615 driver lacked
+descriptor indexing. Turnip passed the probe and reached the title screen and
+bedroom via Continue. Backgrounding and returning recreated the surface. The
+title screen presented about 59 frames/s in SurfaceFlinger. This counts buffer
+presentations, including repeated frames. It does not measure unique game frames.
+
+To repeat the graphics check, use a save past the initial encounter. At the title
+screen, get Pikachu's attention and say Thunder. Check for branching lightning
+when the cheeks glow. An accepted word or a turning animation alone is insufficient.
+Recorded Thunder and Thunderbolt clips were recognized with the test input path.
+Live microphone accuracy and external controllers still need device testing.
 
 ## Automatic reports
 

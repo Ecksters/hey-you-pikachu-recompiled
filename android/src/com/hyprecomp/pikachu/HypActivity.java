@@ -19,6 +19,12 @@ public class HypActivity extends SDLActivity {
     private ControlsView controls;
 
     @Override
+    public void loadLibraries() {
+        super.loadLibraries();
+        HypNative.configureVulkan(getApplicationInfo().nativeLibraryDir, getCodeCacheDir().getAbsolutePath());
+    }
+
+    @Override
     protected String[] getLibraries() {
         return new String[] { "c++_shared", "SDL2", "main" };
     }
