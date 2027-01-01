@@ -1,0 +1,6 @@
+[
+  {"prompts":"silence", "limit":12000},
+  {"prompts":"pikachu", "split":510, "gaps":[0,200,400,600,800], "limit":3600},
+  {"prompts":"pikachu", "limit":800},
+  {"prompts":"pikachu", "limit":3200}
+]

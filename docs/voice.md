@@ -1,5 +1,7 @@
 # Offline voice recognition
 
+[Protocol and hardware research](vru/README.md) · [Detailed replay results](testing.md) · [Android device checks](android.md#device-checks)
+
 Both builds use the pretrained [3M Zipformer keyword model](https://github.com/k2-fsa/sherpa-onnx/releases/tag/kws-models) from 2025-12-20. The encoder and joiner are quantized. The three ONNX files total 5.45 MB, or 8.79 MB including pronunciation data and tokens. Native libraries are additional. The previous base.en weights alone were 148 MB.
 
 ## How a command reaches the game
@@ -73,6 +75,6 @@ In a separate timing test on the development build, a Windows microphone harness
 
 Where the recording ended early, we filled missing quiet time with zeros, then repeated the test with Gaussian noise at 0.0005 RMS. Repeated runs used the same 33 recordings. These development timings illustrate the trade-off. A discarded prediction can make the slowest responses slower, especially with noise.
 
-We also reran the microphone harness on this PR’s Windows voice code with game labels and the full English lexicon. It finished within 16.67 ms of the last required block on 23/33 clips with zero padding and 19/33 with noise in the missing tail. The corresponding medians were 0.15 and 0.21 ms. The slowest responses took 228 and 238 ms. These are single runs, separate from the development measurements above.
+We also reran the microphone harness on the integrated Windows voice code with game labels and the full English lexicon. It finished within 16.67 ms of the last required block on 23/33 clips with zero padding and 19/33 with noise in the missing tail. The corresponding medians were 0.15 and 0.21 ms. The slowest responses took 228 and 238 ms. These are single runs, separate from the development measurements above.
 
 The paired microphone tests selected identical slots with and without provisional decoding. With zero padding both scored 29/33, compared with 31/33 on whole WAVs. The microphone path also missed Thunder and Pika-pika-pi for this speaker. The full-file score measures the decoder separately from capture and endpoint behavior.

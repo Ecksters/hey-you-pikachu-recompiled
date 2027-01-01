@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English VRU · Paired recognition tests</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#183935;font:16px/1.5 "Segoe UI",sans-serif}
+main,header>div{max-width:1190px;margin:auto;padding:25px 34px}header{background:#103b38;color:#fff}
+h1{font-size:clamp(27px,4vw,43px);letter-spacing:-1.2px;margin:6px 0}header p{color:#d1e6e2;margin:6px 0 10px}
+h2{font-size:23px;letter-spacing:-.55px;margin:24px 0 4px}p{margin:8px 0 15px}
+.kicker{letter-spacing:2px;font-size:12px;color:#ffce67;font-weight:700}
+small,.hint{color:#496461;font-size:14px}a{color:#076860}a:hover{color:#102f2d}
+.controls{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+label{font-weight:600;font-size:13px;display:grid;gap:5px}
+select,input{padding:9px 11px;border:1px solid #b8c9c6;border-radius:6px;font:15px "Segoe UI",sans-serif;background:white;color:#183935}
+.panel{overflow:auto;background:white;border:1px solid #d5dfdb;border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:11px 15px;text-align:right;border-bottom:1px solid #e5ebe8}th{background:#e8efea;color:#375956;font-size:13px}
+th:first-child,td:first-child{text-align:left}tbody tr:last-child td{border:0}tbody tr:hover td{background:#faf8ea}
+td b{font-weight:650}.bar{min-width:144px;background:#edf1ef;border-radius:4px;height:7px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:#008773}.phys .bar i{background:#c18224}
+#cases{max-height:520px}#cases th{position:sticky;top:0}#cases td,#cases th{text-align:left}
+.good{color:#056c51}.bad{color:#9e3d28}.na{color:#63797b}.cell{display:block;white-space:normal;min-width:85px}
+.note{background:#fff4d5;padding:14px 18px;border-left:4px solid #df9f32;margin:18px 0}
+@media(max-width:650px){main,header>div{padding:18px}td,th{padding:10px}.controls>*{width:100%}}
+</style></head>
+<body><header><div><div class="kicker">ENGLISH VRU &nbsp; / &nbsp; HARDWARE BENCH</div>
+<h1>How consistently did each recognizer respond?</h1><p id="intro"></p></div></header>
+<main>
+<div class="controls">
+<label>Speaker<select id="who"><option value="0">All speakers</option></select></label>
+<label>Software input<select id="signal"><option value="playback">Headphone signal</option><option value="source">Original final take</option></select></label>
+</div>
+<p class="note" id="condition"></p>
+<h2>Command accuracy</h2>
+<p class="hint">Each replay counts once. The first valid returned slot decides the command. Alternate pronunciations of the same word count together.</p>
+<div class="panel"><table><thead><tr><th>Recognizer</th><th>Correct</th><th>Wrong word</th><th>No command</th><th>Accuracy</th></tr></thead><tbody id="accuracy"></tbody></table></div>
+<h2>Repeatability</h2>
+<p class="hint">Each final take counts once here. A repeated wrong word or two misses can be consistent without being useful.</p>
+<div class="panel"><table><thead><tr><th>Recognizer</th><th>Correct twice</th><th>Same wrong word</th><th>Two misses</th><th>Changed</th><th>Same outcome</th></tr></thead><tbody id="repeat"></tbody></table></div>
+<p id="evidence"></p>
+<section id="control" hidden>
+<h2>What changed in playback?</h2>
+<p class="hint">Zipformer, one pass through each distinct take. The last four rows share identical trim points. The two middle treatments isolate the high-pass filter and compression.</p>
+<div class="panel"><table><thead><tr><th>Digital input</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody id="steps"></tbody></table></div>
+</section>
+<h2>Explore the trials</h2>
+<div class="controls"><label>Find a command<input id="query" type="search" placeholder="e.g. thunder"></label>
+<label>Show<select id="show"><option value="all">All trials</option><option value="difference">VRU and Zipformer disagree</option><option value="changed">VRU changed between passes</option><option value="low">VRU level below 200</option><option value="rank">Target below first place</option><option value="none">No hardware answer</option></select></label></div>
+<p id="count" class="hint"></p>
+<div class="panel" id="cases"><table><thead><tr><th>Command</th><th>Speaker / pass</th><th>Set</th><th>Physical VRU</th><th>Target rank</th><th>Level</th><th>Zipformer</th><th>Whisper</th><th>Redux</th></tr></thead><tbody id="trials"></tbody></table></div>
+<h2>How to interpret this test</h2>
+<p>The same final recording was replayed twice in opposite trial orders. Software runs used the same active game list and no recognition hints about the intended command beyond its presence in that list. The accessory heard the right ear cup through the original VRU mic. Its actual microphone input was unavailable. A physical miss includes a canceled listen or no command before the host deadline.</p>
+<p>%%PROCESSING%% The software replay of that signal used the right channel converted to 16 kHz. The original WAV condition skips that processing. The reported device level is available only when the VRU delivered a result. The game can apply additional checks after receiving the ranks.</p>
+<p>These are repeated measurements of known voices used during development. They measure this setup and do not predict performance for new players. No audio is embedded.</p>
+<p class="hint" id="audit"></p><p><a href="comparison.csv">Trial data</a> &nbsp; · &nbsp; <a href="totals.csv">Summary counts</a></p>
+</main>
+<script>
+const data=%%RESULTS%%;
+const el=id=>document.getElementById(id);
+const speakers=[...new Set(data.rows.map(r=>r.speaker))];
+const labels=%%LABELS%%;
+function label(n){return labels[n-1]||'Speaker '+n}
+for(const n of speakers)el('who').add(new Option(label(n),n));
+el('intro').textContent=speakers.length+' speakers · '+new Set(data.rows.map(r=>r.target)).size+' shared prompts · Two passes · '+data.rows.length+' trials per recognizer';
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function pct(n,d){return (100*n/d).toFixed(1)+'%'}
+function rate(n,d){return '<b>'+pct(n,d)+'</b><div class="bar"><i style="width:'+pct(n,d)+'"></i></div>'}
+function tableRow(k,items){return '<tr class="'+(k==='device'?'phys':'')+'"><td><b>'+esc(k==='device'?'Physical VRU':k.split('_')[0])+'</b></td>'+items.map(t=>'<td>'+t+'</td>').join('')+'</tr>'}
+const choices=['device','Zipformer','Whisper','Redux'];
+function render(){
+ const who=Number(el('who').value),signal=el('signal').value;
+ const keys=choices.map(k=>k==='device'?k:k+'_'+signal);
+ el('condition').textContent=signal==='playback'?'All four started with the same processed signal. Only the physical unit heard it through the headphone, room and microphone.':'Software receives the original recordings. The physical column still shows the headset tests. These input paths differ.';
+ let a='',b='';
+ for(const k of keys){
+   const t=data.totals.find(t=>t.speaker===who&&t.engine===k);
+   a+=tableRow(k,[t.correct+' / '+t.n,t.wrong,t.none,rate(t.correct,t.n)]);
+   b+=tableRow(k,[t.correct_twice+' / '+t.pairs,t.same_wrong,t.none_twice,t.changed,rate(t.pairs-t.changed,t.pairs)]);
+ }
+ el('accuracy').innerHTML=a;el('repeat').innerHTML=b;
+ const group=data.rows.filter(r=>!who||r.speaker===who),low=group.filter(r=>r.level!=null&&r.level<200);
+ const rank=group.filter(r=>r.rank!=null).length, valid=group.filter(r=>r.level!=null).length;
+ el('evidence').textContent='The VRU included the target in its valid ranks on '+rank+' of '+group.length+' trials. It reported a level below 200 for '+low.length+' of '+valid+' result packets.';
+ const controls=data.stages.filter(r=>!who||Number(r.speaker)===who);
+ el('control').hidden=!controls.length;
+ if(controls.length){
+  const names={original:'Original recording',normalize:'Normalized and resampled',crop:'Trimmed',crop_highpass:'Trimmed + high-pass',crop_compress:'Trimmed + compression',focus:'Trimmed + high-pass + compression'};
+  el('steps').innerHTML=Object.entries(names).map(([key,name])=>{
+    const hits=controls.filter(r=>r[key]==='True').length;
+    return tableRow(name,[hits+' / '+controls.length,rate(hits,controls.length)]);
+  }).join('');
+ }
+ const q=el('query').value.toLowerCase(),filter=el('show').value;
+ const rows=group.filter(r=>r.target.toLowerCase().includes(q)&&(
+ filter==='all'||filter==='difference'&&r.device!==r[keys[1]]||filter==='changed'&&group.some(t=>t.id===r.id&&t.device!==r.device)||
+ filter==='low'&&r.level!=null&&r.level<200||filter==='rank'&&r.rank>1||filter==='none'&&r.device==null));
+ rows.sort((a,b)=>a.id-b.id||a.pass_id-b.pass_id);
+ el('count').textContent=rows.length+' of '+group.length+' trials. Hover over a physical result to inspect ranked choices.';
+ el('trials').innerHTML=rows.map(r=>{
+ const cell=k=>'<td title="'+esc(k==='device'?r.choices.join(' / ')||r.outcome:'')+'"><span class="cell '+(r[k]==null?'na':r[k]===r.target?'good':'bad')+'">'+esc(r[k]??'No command')+'</span></td>';
+ return '<tr><td><b>'+esc(r.target)+'</b></td><td>'+label(r.speaker)+' / '+r.pass_id+'</td><td>'+r.sid+'</td>'+cell('device')+'<td>'+(r.rank??'—')+'</td><td>'+(r.level??'—')+'</td>'+keys.slice(1).map(cell).join('')+'</tr>'}).join('');
+}
+el('audit').textContent=data.details.packets.toLocaleString()+' USB transactions verified · '+data.details.audio_issues+' reported playback issues';
+for(const id of ['who','signal','query','show'])el(id).addEventListener('input',render);
+render();
+</script></body></html>

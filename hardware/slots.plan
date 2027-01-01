@@ -1,0 +1,7 @@
+[
+  {"ids":[0], "prompts":"pikachu"},
+  {"ids":[0,0,0,0,0], "prompts":"pikachu"},
+  {"ids":[0,0,0,0,0], "enable":[3], "prompts":"pikachu"},
+  {"ids":[0,0,0,0,0,0,0,0,0,0], "enable":[0,7,9], "prompts":"pikachu"},
+  {"ids":[0,0,0,0,0,0,0,0,0,0], "enable":[1,8], "prompts":"pikachu"}
+]

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>English VRU · Hardware reference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#183331;font:16px/1.58 "Segoe UI",sans-serif}
+header{background:#103b38;color:#fff;padding:18px 5%;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+header strong{font-size:21px;letter-spacing:-.5px}nav{display:flex;flex-wrap:wrap;gap:4px}
+a{color:#006852;text-decoration-thickness:1px;text-underline-offset:3px}
+nav a{color:#dcf5ee;text-decoration:none;border-radius:6px;padding:6px 12px;font-size:14px}
+nav a:hover,nav a.active{background:#ffce67;color:#193937}
+main{width:min(1100px,94%);margin:30px auto 90px}main.wide{width:94%}
+article,section{background:white;border:1px solid #d7e0d9;border-radius:16px;padding:clamp(16px,4vw,54px);box-shadow:0 4px 11px #0e372f05}
+article:not(.active),section:not(.active){display:none}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:0 0 24px;letter-spacing:-.04em}
+h2{font-size:24px;margin:36px 0 10px;line-height:1.23;letter-spacing:-.03em}
+h3{margin:28px 0 8px}p{margin:14px 0}li{margin:7px 0}
+code,pre,td:nth-child(1){font:14px/1.5 Consolas,monospace}code,pre{background:#edf3ef;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}
+pre{padding:16px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid #dbe5df;padding:10px}
+th{background:#e8f2ec;color:#17534b;font-size:13px;font-weight:650}
+tbody tr:hover{background:#fff8df}td:first-child{font-weight:bold}
+.scroll{overflow:auto;margin:16px 0}#grid{height:53vh;border:1px solid #dde6df;border-radius:9px}
+#grid th{position:sticky;top:0}#grid td{font:14px/1.45 Consolas,monospace;white-space:pre-wrap;min-width:70px;max-width:430px;overflow-wrap:anywhere}
+#grid td.long{min-width:240px}section{padding:28px}.tools,.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#grid td.name{white-space:nowrap;min-width:124px}
+#grid td.short{min-width:45px;white-space:nowrap}
+#grid td.record{min-width:210px}
+#grid td,#grid th{padding:9px 8px}
+#grid td.labels{min-width:190px}
+input,select,button,.links a{font:inherit;border:1px solid #bfd0c9;background:white;border-radius:8px;padding:9px 12px;color:inherit;max-width:100%}
+input{flex:1;min-width:180px}button,.links a{cursor:pointer;font-size:14px;color:#006852;text-decoration:none}
+button:disabled{opacity:.45}button:enabled:hover,.links a:hover{background:#f2f8ee}
+#total{font-size:14px;margin-right:auto}#filter{font-size:14px;color:#53716b}
+@media print{header,.tools{display:none}body{background:white}article:not(.active){display:block}article{page-break-before:always;border:none}main{width:100%;margin:0}.scroll{overflow:visible}table{font-size:11px}}
+</style>
+</head>
+<body>
+<header><strong>US VRU / N64</strong><nav>%%NAV%%<a href="#data-words">Explore data</a></nav></header>
+<main>
+%%PAGES%%
+<section id="data">
+<h1>Explore the evidence</h1>
+<div class="tools">
+<select id="kind" aria-label="Dataset">%%OPTIONS%%</select>
+<input type="search" id="q" placeholder="Search labels, hex, Japanese text or line numbers" aria-label="Filter rows">
+<a id="download" download>CSV ↓</a>
+</div>
+<p id="filter">Use column=value for an exact match, such as id=332, set=2 or line=538. Clear the search to see all rows.</p>
+<div class="tools"><span id="total" role="status"></span><button id="prev">← Previous</button><button id="next">Next →</button></div>
+<div class="scroll" id="grid"><table><thead></thead><tbody></tbody></table></div>
+<p><a href="derived/NPGE-corrected.tsv">Complete corrected word list</a> · <a href="derived/summary.json">Verification summary</a></p>
+</section>
+</main>
+<template id="local">%%ORIGINALS%%</template>
+<script id="datasets" type="application/json">%%DATA%%</script>
+<script>
+const $=id=>document.getElementById(id), tables=JSON.parse($('datasets').textContent);
+$('sources').insertBefore($('local').content,$('sources').querySelector('h2'));
+for(const t of document.querySelectorAll('article table')){
+  const box=document.createElement('div'); box.className='scroll'; t.replaceWith(box); box.append(t);
+}
+let offset=0, filtered=[], columns=[];
+function row(values,tag) {
+  const tr=document.createElement('tr');
+  for(const [index,v] of values.entries()){
+    const td=document.createElement(tag); td.textContent=v;
+    const key=columns[index];
+    if(['label','prompt','kana'].includes(key))td.className='name';
+    else if(['units','record_or_kana','corrected_words'].includes(key))td.className='record';
+    else if(key==='set_slot')td.className='labels';
+    else if(v.length>22)td.className='long';
+    else if(v.length<9)td.className='short';
+    tr.append(td);
+  }
+  return tr;
+}
+function paint(){
+  $('grid').querySelector('thead').replaceChildren(row(columns,'th'));
+  $('grid').querySelector('tbody').replaceChildren(...filtered.slice(offset,offset+80).map(r=>row(r,'td')));
+  $('total').textContent=filtered.length ? (offset+1)+'–'+Math.min(offset+80,filtered.length)+' of '+filtered.length+' rows' : 'No matches';
+  $('prev').disabled=!offset; $('next').disabled=offset+80>=filtered.length; $('grid').scrollTop=0;
+}
+function filter(){
+  offset=0;
+  const data=tables[$('kind').value], q=$('q').value.trim().toLowerCase();
+  columns=data[0];
+  const eq=q.indexOf('='), i=eq>0?columns.findIndex(v=>v.toLowerCase()===q.slice(0,eq)):-1;
+  filtered=data.slice(1).filter(r=>i>=0?r[i].toLowerCase()===q.slice(eq+1):!q||r.some(v=>v.toLowerCase().includes(q)));
+  $('download').href='derived/'+$('kind').value+'.csv';
+  paint();
+}
+function route(){
+  const dest=location.hash.slice(1);
+  const key=dest.startsWith('data-')?dest.slice(5):'';
+  const tab=Object.hasOwn(tables,key)?'data':document.querySelector('article[id="'+dest.replace(/[^a-zA-Z]/g,'')+'"]')?.id||'README';
+  for(const el of document.querySelectorAll('main>article,main>section')) el.classList.toggle('active',el.id===tab);
+  document.querySelector('main').classList.toggle('wide',tab==='data');
+  for(const a of document.querySelectorAll('nav a')) a.classList.toggle('active',a.hash==='#'+tab||(tab==='data'&&a.hash==='#data-words'));
+  if(tab==='data'){ $('kind').value=key; $('q').value=''; filter(); }
+  window.scrollTo(0,0);
+}
+$('q').oninput=filter;
+$('kind').onchange=()=>location.hash='data-'+$('kind').value;
+$('prev').onclick=()=>{offset-=80;paint()};
+$('next').onclick=()=>{offset+=80;paint()};
+window.onhashchange=route;route();
+</script>
+</body>
+</html>
