@@ -1,6 +1,5 @@
 // Standalone C++17 test. No ROM, model, emulator or audio device required.
 #include "../src/vru/speech_endpoint.h"
-#include "../src/vru/speech_preview.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -70,6 +69,7 @@ int main() {
     expect(!d.release_ready(), "wait for the final microphone buffer");
     feed(10, 0);
     expect(d.busy && d.release_ready(), "explicit release can finish at 60 ms of quiet");
+    expect(d.release_ready(true), "ordinary speech with pre-roll also finishes at 60 ms");
     feed(50, .1f);
     expect(!d.release_ready(), "a suffix while held resumes speech");
     feed(440, 0, Event::Complete);
@@ -80,37 +80,19 @@ int main() {
     expect(!d.release_ready(), "retain the last quiet syllable");
     feed(10, 0);
     expect(d.release_ready(), "quiet commands finish with 100 ms of context");
-    feed(340, 0, Event::Complete);
+    expect(!d.release_ready(true), "keep faint endings when pre-roll shifts decoder chunks");
+    feed(50, 0);
+    expect(!d.release_ready(true), "retain 160 ms with pre-roll");
+    feed(10, 0);
+    expect(d.release_ready(true), "faint speech with pre-roll can now finish");
+    feed(280, 0, Event::Complete);
 
-    hyp::vru::SpeechPreview preview;
-    std::vector<float> audio;
-    auto blocks = [&](int count, float level) {
-        int scheduled = 0;
-        for (int i = 0; i < count; ++i) {
-            audio.insert(audio.end(), 160, level);
-            auto event = d.step(level);
-            scheduled += preview.observe(d, event, level, audio.size());
-        }
-        return scheduled;
-    };
+    // A short bump must not become a command just because Talk was released.
     d.reset();
-    blocks(12, .1f);
-    expect(!blocks(13, 0) && blocks(1, 0) == 1 && preview.pending, "preview starts at 140 ms");
-    preview.pending = false;
-    blocks(28, 0);
-    expect(!preview.can_reuse(d, 1, 1, audio.size(), true, audio), "420 ms is too early");
-    blocks(10, .08f);
-    expect(!preview.start, "late suffix invalidates provisional result");
-    expect(blocks(14, 0) == 1, "new pause schedules a fresh decode");
-    blocks(1, .002f);
-    expect(d.silence && !preview.start && !preview.pending, "noisy tail needs a full decode");
-    blocks(10, .1f);
-    expect(blocks(44, 0) == 1, "single preview per pause");
-    expect(preview.can_reuse(d, 2, 2, audio.size(), false, audio), "exactly silent tail");
-    expect(!preview.can_reuse(d, 2, 1, audio.size(), true, audio), "previous recording");
-    expect(!preview.can_reuse(d, 2, 2, audio.size() - 1, true, audio), "wrong length");
-    audio.back() = .0005f;
-    expect(!preview.can_reuse(d, 2, 2, audio.size(), false, audio), "miss or duplicate with quiet noise");
-    expect(preview.can_reuse(d, 2, 2, audio.size(), true, audio), "unique hit with quiet noise");
+    feed(40, .1f, Event::Onset);
+    feed(100, 0);
+    expect(!d.release_ready(), "reject a short tap on release");
+    feed(340, 0, Event::Cancel);
+    expect(!d.release_ready(), "a cancelled onset cannot finish a later press");
     std::puts("Speech endpoint tests passed");
 }

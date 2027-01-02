@@ -3,8 +3,8 @@
 // Flow (mirrors the real VRU's push-to-talk):
 //  1. The game listens (osVoiceStartReadData -> mic_listen_start(), usually because Z
 //     is held, but sometimes on its own) and the player holds Z (mic_talk_update):
-//     we start keeping the captured audio (plus ~0.3 s from before, so the first
-//     syllable isn't lost).
+//     we start keeping the captured audio. Windows also keeps 300 ms of
+//     pre-roll. The worker decodes the growing utterance while we listen.
 //  2. End the utterance after a pause, even if Z is still down. The game
 //     can continue polling BUSY after release while the last syllable finishes.
 //  3. Only a fresh game listen can consume another word during the same press.
@@ -27,7 +27,6 @@
 #include "hyp_trace.h"
 #include "hyp_vru.h"
 #include "speech_endpoint.h"
-#include "speech_preview.h"
 
 namespace {
     using clock_type = std::chrono::steady_clock;
@@ -43,10 +42,7 @@ namespace {
     State state = State::Idle;
     hyp::vru::ListenSession active_session{}, recording_session{};
     uint64_t job_id = 0;
-    hyp::vru::SpeechPreview pending_preview;
-#ifdef __ANDROID__
     bool stream_pending = false;
-#endif
     clock_type::time_point recognition_deadline;
     SDL_AudioDeviceID device = 0;
     std::string device_name;
@@ -100,19 +96,16 @@ namespace {
         }
         peak_rms = std::max(peak_rms, rms);
         const auto event = endpoint.step(rms);
-#ifdef __ANDROID__
         // Let the worker process real audio during Talk. No inference on SDL's callback.
-        if (endpoint.busy && endpoint.elapsed % 16 == 0) {
+        constexpr int stream_interval = 160 / Endpoint::frame_ms;
+        if (endpoint.busy && endpoint.elapsed % stream_interval == 0) {
             stream_pending = true;
             wake.notify_one();
         }
-        if (finishing && endpoint.release_ready()) {
+        if (finishing && endpoint.release_ready(quiet_lead != 0)) {
             finish_recording();
             return;
         }
-#else
-        if (pending_preview.observe(endpoint, event, rms, utterance.size())) wake.notify_one();
-#endif
         switch (event) {
         case Endpoint::Event::Onset:
             heard_speech = voice_detected = true;
@@ -121,9 +114,7 @@ namespace {
             finish_recording();
             break;
         case Endpoint::Event::Cancel:
-#ifdef __ANDROID__
             stream_pending = false;
-#endif
             // After a rejected onset the device can hear a fresh word on this listen.
             utterance.clear();
             preroll.clear();
@@ -344,10 +335,6 @@ namespace {
     }
 
     void recognizer_thread() {
-        hyp::asr::Result preview;
-        uint64_t preview_job = 0;
-        size_t preview_size = 0;
-        bool unique_hit = false;
         vru_kws::Prefix prefix;
         uint64_t prefix_job = 0;
         for (;;) {
@@ -355,18 +342,14 @@ namespace {
             uint64_t current_job;
             hyp::vru::ListenSession session;
             bool had_voice = false;
-            bool predict = false, reuse = false, streaming = false;
+            bool streaming = false;
             size_t quiet_padding = 0;
             size_t lead = 0;
             float context_limit = 0;
             {
                 std::unique_lock lock{ mutex };
                 wake.wait(lock, [] {
-#ifdef __ANDROID__
                     if (stream_pending && state == State::Recording) return true;
-#else
-                    if (pending_preview.pending && state == State::Recording) return true;
-#endif
                     return reopen_requested || state == State::Recognizing;
                 });
                 if (reopen_requested) {
@@ -378,7 +361,6 @@ namespace {
                 }
                 current_job = job_id;
                 session = recording_session;
-#ifdef __ANDROID__
                 streaming = state == State::Recording;
                 stream_pending = false;
                 if (streaming) audio = utterance;
@@ -389,25 +371,12 @@ namespace {
                     if (finishing && endpoint.busy)
                         quiet_padding = (Endpoint::quiet_frames - endpoint.silence) * block;
                 }
-#else
-                predict = state == State::Recording;
-                pending_preview.pending = false;
-                if (predict) {
-                    audio.assign(utterance.begin(), utterance.begin() + pending_preview.start);
-                } else {
-                    reuse = pending_preview.can_reuse(endpoint, job_id, preview_job, preview_size,
-                                                     unique_hit, utterance);
-                    audio.swap(utterance);
-                }
-#endif
                 had_voice = voice_detected;
                 lead = quiet_lead;
                 context_limit = peak_rms * 0.04f;
             }
 
-            if (predict)
-                audio.resize(audio.size() + hyp::vru::SpeechPreview::tail_samples, 0.f);
-            else if (!streaming)
+            if (!streaming)
                 hyp::vru::voice_log("[mic] recognizing %.2f s audio\n", audio.size() / double(rate));
             auto words = hyp::vru::dictionary();
             auto records = hyp::vru::active_records(session);
@@ -426,11 +395,11 @@ namespace {
             }
             const size_t captured = audio.size();
             audio.resize(captured + quiet_padding, 0.f);
-            auto r = reuse ? preview : hyp::asr::recognize(audio, entries, &prefix);
-            audio.resize(captured);
+            auto r = hyp::asr::recognize(audio, entries, &prefix);
             // Zipformer's chunk alignment can change a borderline detection.
             // Only retry misses, and never drop context containing speech.
-            if (!predict && r.index < 0 && had_voice && lead && audio.size() > lead &&
+            // Keep the same padded tail for both passes when trimming PC pre-roll.
+            if (r.index < 0 && had_voice && lead && audio.size() > lead &&
                 std::all_of(audio.begin(), audio.begin() + lead,
                             [context_limit](float x) { return std::abs(x) <= context_limit; })) {
                 std::vector<float> trimmed(audio.begin() + lead, audio.end());
@@ -438,19 +407,7 @@ namespace {
                 retry.seconds += r.seconds;
                 r = std::move(retry);
             }
-            if (predict) {
-                // The same word can be registered in different slots. For those
-                // words retain the exact slot selected from the real tail.
-                unique_hit = r.index >= 0 && size_t(r.index) < words.size() &&
-                    std::count_if(words.begin(), words.end(), [&](const auto& w) {
-                        return w.display == words[r.index].display;
-                    }) == 1;
-                preview_job = current_job;
-                preview_size = audio.size();
-                preview = std::move(r);
-                continue;
-            }
-            if (reuse) hyp::vru::voice_log("[mic] confirmed quiet tail, reused provisional decode\n");
+            audio.resize(captured); // Keep synthetic context out of diagnostic recordings.
             if (r.index >= 0 && r.index < (int)words.size()) r.text = words[r.index].display;
             save_clip(audio, r.text);
 
@@ -571,10 +528,9 @@ namespace {
     // Begin an utterance (under the lock).
     void start_recording() {
         ++job_id;
-        pending_preview = {};
+        stream_pending = false;
         quiet_lead = 0;
 #ifdef __ANDROID__
-        stream_pending = false;
         // No pre-roll on phones: the 0.3 s before the press is the game's own sound at full volume
         // (the speaker is beside the microphone). The first 0.35 s after the press still has game
         // sound draining from the output queue (and the game's own listening sound): skip it too.
@@ -667,14 +623,12 @@ bool hyp::vru::mic_talk_update(bool talk_pressed) {
             finish_recording();
         } else if (!finishing) {
             finishing = true;
-#ifdef __ANDROID__
             // A release is an explicit end signal. Allow the last queued
             // microphone buffers through if speech is still in progress.
-            release_deadline = now + std::chrono::milliseconds(120);
-            if (endpoint.release_ready()) finish_recording();
-#else
-            release_deadline = now + std::chrono::milliseconds(900);
-#endif
+            const bool has_preroll = quiet_lead != 0;
+            const int timeout_ms = std::max(120, endpoint.release_quiet_ms(has_preroll) + 20);
+            release_deadline = now + std::chrono::milliseconds(timeout_ms);
+            if (endpoint.release_ready(has_preroll)) finish_recording();
         } else if (now >= release_deadline) {
             finish_recording();
         }

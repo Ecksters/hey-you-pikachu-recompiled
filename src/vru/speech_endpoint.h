@@ -26,9 +26,15 @@ namespace hyp::vru {
 
         // Allow extra context for faint final syllables. Use the same RMS
         // target as the recognizer's quiet-speech gain adjustment.
-        bool release_ready() const {
-            const int quiet_ms = peak < .035f ? 100 : 60;
-            return busy && voiced >= 8 && silence >= quiet_ms / frame_ms;
+        int release_quiet_ms(bool has_preroll) const {
+            if (peak >= .035f) return 60;
+            // The pre-roll shifts decoder chunk boundaries. Faint endings
+            // on this path need more recorded context before zero padding.
+            return has_preroll ? 160 : 100;
+        }
+
+        bool release_ready(bool has_preroll = false) const {
+            return busy && voiced >= 8 && silence >= release_quiet_ms(has_preroll) / frame_ms;
         }
 
         void reset() {

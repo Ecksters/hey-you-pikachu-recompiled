@@ -7,7 +7,7 @@ Both builds use the pretrained [3M Zipformer keyword model](https://github.com/k
 ## How a command reaches the game
 
 1. The game registers US sound records in a particular order. The host keeps their slot numbers, including duplicate pronunciations. Each listening session carries its own ID and dictionary generation.
-2. The microphone processes 16 kHz mono samples in 10 ms blocks. After 40 ms above an adaptive threshold the emulated VRU reports BUSY. Brief clicks can cancel. Quiet gaps within speech keep the session open. After 440 ms of quiet an utterance can finish even while Talk stays down. On release, Android allows up to 120 ms of additional capture and Windows allows up to 900 ms. A sustained five-second utterance cancels.
+2. The microphone processes 16 kHz mono samples in 10 ms blocks. After 40 ms above an adaptive threshold the emulated VRU reports BUSY. Brief clicks can cancel. Quiet gaps within speech keep the session open. After 440 ms of quiet an utterance can finish even while Talk stays down. Releasing Talk lets capture finish sooner. A sustained five-second utterance cancels.
 3. The recognizer searches the active slots directly. `us_phones.cpp` checks the record framing and checksum and approximates the US sound families. `vru_kws.cpp` adds pronunciations from the matching label, using the English dictionary and local overrides. Identical phone sequences favor the first registered raw pattern. An alias can only refer to an active slot. No ROM word dump is needed.
 4. Each attempt uses a fresh keyword stream. Trailing blanks give a suffix like “bolt” time to arrive. Coverage measures the share of voiced frames spanned by a detection. Quiet or higher-pitched misses can trigger extra attempts with gain, resampling or rumble filtering.
 5. The host discards results from expired jobs, replaced dictionaries and previous listens. Recognition has a three-second deadline for releasing Talk. This expires the result without interrupting a native inference call. The game controls the bubble through its regular voice calls. There are no HUD writes or game code patches.
@@ -20,13 +20,15 @@ The ordinary match takes priority. After a miss, a filtered pitch estimate of at
 
 The first pass runs alone. Independent retries use up to four CPU threads including the caller, capped at half the reported logical CPUs with a minimum of one. Each ONNX inference uses one thread. A strong result can cancel work at lower priority. The same ordered decision rules apply regardless of which thread finishes first.
 
-On Windows the microphone worker can start a provisional decode after 140 ms of quiet, predicting 300 ms of silence. Capture continues until the ordinary 440 ms endpoint. A resumed syllable or a 10 ms block above 0.001 RMS invalidates that prediction. Reuse requires the same recording and expected endpoint. Misses and duplicate labels also require an exactly silent tail. Otherwise the worker decodes the full audio. The usual session and dictionary checks still apply. A discarded prediction can increase CPU time and latency on a busy machine.
-
-## Android Talk release
+## Streaming during Talk
 
 The microphone worker feeds the current keyword stream about every 160 ms during speech. It saves any early hits and scores them only when the utterance is complete. It can resume that stream only for the same audio prefix, model and keywords. A new press, a change in gain or a different dictionary starts a fresh stream. The usual confirmation and retry rules still apply.
 
-When you release Talk, the recorder counts any quiet time already captured. It needs 60 ms of quiet for ordinary speech or 100 ms for faint speech (peak block RMS below 0.035). It allows up to 120 ms after release for any outstanding microphone buffers. It fills the remaining decoder context with zeros in memory. Keep holding Talk through the last syllable. The automatic endpoint while holding Talk is still 440 ms.
+Windows keeps up to 300 ms of audio from before the press to protect the first syllable. If the first pass misses and that lead-in was quiet, the worker tries again without it. Both passes use the same trailing silence. Android skips pre-roll to limit speaker bleed.
+
+Keep holding Talk through the last syllable. On release, both platforms count quiet time already captured and fill the remaining decoder context with zeros in memory. Ordinary speech needs 60 ms of quiet. Faint speech (peak block RMS below 0.035) needs 100 ms, or 160 ms with Windows pre-roll. The longer window preserved a faint “Thunderbolt” in replay. The recorder sets a deadline of 120 ms after release, extended to 180 ms for faint speech with pre-roll. These limits cover capture only. Recognition retries can take longer.
+
+## Android Talk release
 
 ### Galaxy Tab S5e measurements
 
@@ -83,6 +85,23 @@ The adaptive recognizer recovered 20 rejections and retained all previously corr
 The expanded checks reuse the same audio across the 43 game lists. The recognizer selected the intended command in 3,316 of 3,484 additional eligible contexts. When the target was absent, 8 of 683 primary controls and 4 of 225 additional controls still produced a command. Those 12 false activations were present before adaptation as well. These controls do not measure responses to arbitrary conversation or room noise.
 
 ## Windows timing
+
+### Release to VRU submission
+
+We replayed all six speakers’ final takes through the Windows microphone worker in RC2 and the streaming build. The harness replaced the input device and VRU receiver, supplied 300 ms of silent pre-roll, and released Talk at the start of the final pause. The accelerated replay preserved the recorded tail and filled missing samples with zeros.
+
+**All 1,366 decisions agreed**, including duplicate slots, rejections and cases with no submission. Both builds matched 670/683 intended commands (98.1%) and accepted 10/683 out-of-list controls. The four-year-old scored 30/33. The separate [whole-file benchmark](testing.md) bypasses capture and endpoint detection.
+
+For timing, we repeated 11 commands at real-time cadence in 10 ms blocks on a Core i5-14600K. Ten came from the adult male session. We also included the four-year-old’s faint “Thunderbolt” to exercise retries. Each clip ran once per build. These times include capture after release and recognition, excluding physical microphone latency, the next game poll and rendering.
+
+| Release to submission | RC2 | Streaming |
+|---|---:|---:|
+| Median of 11 | 451 ms | 89 ms |
+| Thunder, adult | 452 ms | 82 ms |
+| Thunderbolt, adult | 451 ms | 81 ms |
+| Thunderbolt, age 4 | 837 ms | 534 ms |
+
+### Earlier decoder experiments
 
 The four-year-old’s 33 prompts exercise many retries. On a Core i5-14600K, two warm runs per build gave a median of 349 ms for serial adaptive recognition and 170 ms with concurrent retries. Mean total CPU time increased from 300 to 389 ms per recording. This measures full-file processing on the development build, excluding capture and gameplay.
 

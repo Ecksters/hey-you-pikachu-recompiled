@@ -51,7 +51,7 @@ Eight false activations came from 683 primary controls and four from 225 additio
 
 ## From recording to gameplay
 
-- **Microphone timing.** With simulated capture and a quiet tail, the youngest speaker scored 29/33. Whole-file replay scored 31/33. The capture path additionally missed Thunder and Pika-pika-pi. The 440 ms quiet interval and any decoding still outstanding both affect when the game receives the result. See [timings and noise controls](voice.md#windows-timing).
+- **Windows microphone timing.** The streaming worker and RC2 made identical decisions on all 683 final takes and 683 out-of-list controls. Both recognized 670 intended commands, including 30/33 for the youngest speaker. The Windows replay included 300 ms of silent pre-roll and a simulated release. Whole-file replay scored 671/683. See [release timings and earlier experiments](voice.md#windows-timing).
 - **Original accessory.** We also replayed 33 common prompts from three speakers twice through an English VRU. Room playback and the original microphone changed the signal significantly. The [paired hardware tests](vru/hardware.md#paired-replay-of-33-shared-commands) include processed audio controls, transport checks and repeatability. A direct comparison of clean digital WAVs with the physical microphone would confound recognition and playback quality.
 - **Android.** [Galaxy Tab S5e results](tablet.md) cover an earlier build, including recorded commands during graphics and audio measurements. The on-device compilation APK was checked separately on an Android 14 emulator with ARM translation. It imported the US game file, ran the title screen and opened Words after compilation. Live speech on the merged APK still needs a physical-device check.
 
