@@ -110,7 +110,7 @@ public class HypActivity extends SDLActivity {
             if (!g.equals(group)) {
                 group = g;
                 words.add(null);                           // a header row
-                shown.add("â€” " + g + " â€”");
+                shown.add("\u2014 " + g + " \u2014");
             }
             words.add(w);
             shown.add("    " + w);
@@ -120,7 +120,9 @@ public class HypActivity extends SDLActivity {
             .setTitle(set == null || set.isEmpty() ? "Say a word" : "Say a word (" + set + ")")
             .setItems(shown.toArray(new String[0]), (d, which) -> {
                 String w = words.get(which);
-                if (w != null) HypNative.sayWord(w);
+                if (w != null) {
+                    if (HypNative.sayWord(w)) controls.showNotice(w);
+                }
                 else showWords();                          // header tapped: keep the list open
             })
             .setNeutralButton("Copy logs", (d, which) -> copyLogs())

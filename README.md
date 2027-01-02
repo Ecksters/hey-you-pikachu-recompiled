@@ -42,9 +42,9 @@ The forest capture shows a lightning strike during practice. The gate shows corr
 <details>
 <summary>Android controls and graphics</summary>
 
-![Android release candidate running with Talk, Words and the touch controls](docs/images/android.png)
+![The word Pikachu beside Talk on a Galaxy Tab S5e](docs/images/android.png)
 
-The screenshot shows the original release candidate. The [adaptive controls](docs/android.md#touch-controls) use side rails on wide phones and a thumb arc on narrower phones and tablets. Hold **Talk** with one finger while moving with another. Tap **••• → Hide controls** to clear the overlay and **Show** to bring it back.
+A short label beside **Talk** shows the word you said or picked, then fades. The [adaptive controls](docs/android.md#touch-controls) use side rails on wide phones and a thumb arc on narrower phones and tablets. Hold **Talk** with one finger while moving with another. Tap **••• → Hide controls** to clear the overlay and **Show** to bring it back.
 
 Game audio drops during capture and returns as recognition begins. The Android build tries RT64 with Vulkan, can load Turnip on compatible Adreno devices and falls back to GLideN64 on OpenGL ES. The first launch can take longer while shaders compile.
 

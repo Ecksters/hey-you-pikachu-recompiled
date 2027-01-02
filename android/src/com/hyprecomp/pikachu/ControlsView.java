@@ -12,6 +12,7 @@ import android.graphics.RectF;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -33,6 +34,8 @@ public class ControlsView extends View {
     private final Vibrator vibrator;
     private final SharedPreferences prefs;
     private String heard = "";
+    private long fadeAt, fastPollUntil;
+    private static final int FADE_MS = 260;
     private int micStatus = 0;
     private String status = "";                          // "12:34  87%" in the extra controls panel
     private long statusAt = 0;
@@ -65,13 +68,21 @@ public class ControlsView extends View {
         super.onDetachedFromWindow();
     }
 
-    /** Refresh recognition feedback, a few times a second. */
+    void showNotice(String message) {
+        heard = message;
+        fadeAt = SystemClock.uptimeMillis() + 1500;
+        invalidate();
+        postInvalidateDelayed(1500);
+    }
+
+    /** Poll promptly around a press. Repaint only for a change or a fade. */
     private void poll() {
         try {
-            String h = HypNative.getHeard();
+            String h = HypNative.takeHeard();
+            if (h != null) showNotice(h);
             int s = HypNative.getMicStatus();
-            if (!h.equals(heard) || s != micStatus) {
-                heard = h; micStatus = s;
+            if (s != micStatus) {
+                micStatus = s;
                 invalidate();
             }
         } catch (UnsatisfiedLinkError e) {
@@ -86,7 +97,8 @@ public class ControlsView extends View {
                 invalidate();
             }
         }
-        postDelayed(refresh, 200);
+        boolean active = (lastBits & HypNative.Z) != 0 || SystemClock.uptimeMillis() < fastPollUntil;
+        postDelayed(refresh, active ? 32 : 160);
     }
 
     /** Time (the phone's 12/24 h setting) and battery percent, with a bolt while charging. */
@@ -148,6 +160,12 @@ public class ControlsView extends View {
         int bits = pad.buttons();
         if (bits != lastBits) {
             if ((bits & ~lastBits) != 0) buzz();
+            if (((bits ^ lastBits) & HypNative.Z) != 0) {
+                if ((bits & HypNative.Z) != 0) heard = "";
+                fastPollUntil = SystemClock.uptimeMillis() + 1500;
+                removeCallbacks(refresh);
+                if (isAttachedToWindow()) post(refresh);
+            }
             lastBits = bits;
             HypNative.setButtons(bits);
         }
@@ -326,24 +344,57 @@ public class ControlsView extends View {
     }
 
     private void feedback(Canvas c) {
-        String msg;
-        int ink = Color.WHITE;
-        if ((lastBits & HypNative.Z) != 0) {
-            msg = micStatus == 1 ? "Listening… speak now" : micStatus == 0 ? "Voice recognizer loading"
-                : micStatus == 2 ? "Voice model unavailable · use Words" : "No microphone · use Words";
-            ink = micStatus == 1 ? 0xffffe678 : 0xffffa795;
-        } else if (!heard.isEmpty()) {
-            msg = "Heard: " + heard;
-        } else return;
-        banner.setColor(ink);
-        banner.setTextSize(pad.tablet ? 19 : 16);
-        float available = pad.width - 264;
-        if (banner.measureText(msg) > available) {
-            banner.setTextSize(banner.getTextSize() * available / banner.measureText(msg));
+        long now = SystemClock.uptimeMillis();
+        if (now >= fadeAt + FADE_MS) heard = "";
+        boolean listening = heard.isEmpty() && (lastBits & HypNative.Z) != 0;
+        if (!listening && heard.isEmpty()) return;
+
+        String msg = heard;
+        boolean warning = false;
+        if (listening) {
+            msg = micStatus == 1 ? "Listening…" : micStatus == 0 ? "Loading voice…"
+                : micStatus == 2 ? "Use Words" : "Check microphone";
+            warning = micStatus >= 2;
+        } else if (msg.startsWith("?") || msg.equals("(nothing)")) {
+            msg = "Try again";
+            warning = true;
+        } else if (msg.startsWith("(") && msg.endsWith(")")) {
+            msg = msg.substring(1, msg.length() - 1);
+            warning = true;
         }
-        float x = pad.width / 2, y = pad.height - 30;
-        pill(c, x, y, banner.measureText(msg) + 24, 36, 0xcc101d33, 0x4067819f);
-        c.drawText(msg, x, y - (banner.descent() + banner.ascent()) / 2, banner);
+
+        // Anchor to the actual Talk hitbox. With a controller and the overlay
+        // hidden, use the bottom center instead. The label never handles touches.
+        float right = pad.width - 12, y = pad.height - 32;
+        for (Key key : pad.keys) {
+            if (key.code == HypNative.Z) {
+                right = key.x - key.w / 2 - 12;
+                y = key.y;
+                break;
+            }
+        }
+        int alpha = listening ? 255 : (int)Math.min(255, (fadeAt + FADE_MS - now) * 255 / FADE_MS);
+        if (!listening && now >= fadeAt) postInvalidateOnAnimation();
+        int accent = warning ? 0xffffac85 : 0xffffd357;
+        banner.setTextSize(pad.tablet ? 19 : 16);
+        float available = Math.max(80, Math.min(262, right - 176));
+        if (banner.measureText(msg) > available)
+            banner.setTextSize(banner.getTextSize() * available / banner.measureText(msg));
+        float w = banner.measureText(msg) + 50;
+        float x = pad.hidden ? pad.width / 2 : right - w / 2;
+        float icon = x - w / 2 + 20;
+        pill(c, x, y, w, pad.tablet ? 42 : 36, (alpha * 93 / 100 << 24) | 0x102036,
+             (alpha << 24) | (accent & 0xffffff));
+        fill.setColor(accent);
+        fill.setAlpha(alpha);
+        for (int i = -1; i <= 1; i++) {
+            float bar = i == 0 ? 8 : 4;
+            float dx = icon + i * 5;
+            c.drawRoundRect(dx - 1.5f, y - bar, dx + 1.5f, y + bar, 1.5f, 1.5f, fill);
+        }
+        banner.setColor(warning || listening ? accent : Color.WHITE);
+        banner.setAlpha(alpha);
+        c.drawText(msg, x + 10, y - (banner.descent() + banner.ascent()) / 2, banner);
     }
 
     @Override protected void onDraw(Canvas c) {

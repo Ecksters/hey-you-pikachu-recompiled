@@ -1,7 +1,7 @@
 // Android glue: JNI entry points for the Java side (android/src/com/hyprecomp/pikachu/).
 //   ControlsView  -> setButtons / setStick       (on-screen controller, Talk = Z)
 //   WordsDialog   -> getWords / sayWord           (the word picker)
-//   HypActivity   -> getHeard / getMicStatus      (what the microphone heard, shown on screen)
+//   HypActivity   -> takeHeard / getMicStatus      (what the microphone heard, shown on screen)
 #include <jni.h>
 
 #include <atomic>
@@ -96,8 +96,9 @@ JNIEXPORT jboolean JNICALL Java_com_hyprecomp_pikachu_HypNative_sayWord(JNIEnv* 
     return hyp::vru::say_word(to_string(env, word)) ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT jstring JNICALL Java_com_hyprecomp_pikachu_HypNative_getHeard(JNIEnv* env, jclass) {
-    return env->NewStringUTF(hyp::vru::mic_last_heard(4.0).c_str());
+JNIEXPORT jstring JNICALL Java_com_hyprecomp_pikachu_HypNative_takeHeard(JNIEnv* env, jclass) {
+    auto notice = hyp::vru::mic_take_notice();
+    return notice.empty() ? nullptr : env->NewStringUTF(notice.c_str());
 }
 
 // 0 loading, 1 ready, 2 no model, 3 no microphone

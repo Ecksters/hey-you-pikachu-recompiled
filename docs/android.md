@@ -22,6 +22,7 @@ The overlay switches layouts when the game window, display density or safe area 
 - **Thumb arc** appears on narrower phones and on tablet windows at least 600 dp tall in landscape. Touch the left half below the top controls and drag to move. The stick starts where your finger lands and returns to neutral when you lift.
 - **Walking** uses the same stick in both layouts. The game sets speed from the largest change in vertical input. A gradual thumb roll can leave it walking slowly even at full travel. Touch input now stays neutral inside the walking dead zone, then starts with a large enough step to reach normal speed and blends back into the original range by 60 of 85 units. Hold **Look** for unmodified fine vertical aiming. Physical gamepads keep their existing response.
 - **Talk** sends Z until the finger that started the press lifts. Sliding across A or B keeps Talk active. Sliding onto Talk from another control cannot start a recording. Another finger can move the stick or press a button. Lift Talk before opening Words or the extra controls.
+- **Word feedback** appears next to Talk for 1.5 seconds, then fades. A repeated word starts a fresh timer. If you hide the controls, feedback appears at the bottom center. The label never captures touches. See [response times on the S5e](voice.md#android-talk-release).
 - **C** supports a directional press or drag. Hold left or right to step sideways, press up to face Pikachu or press down to toggle looking around. Hold **Look** (R) while moving the stick for temporary look mode where supported.
 - **•••** opens the D-pad, L, R, clock, battery and **Hide controls**. Tap **Show** to restore the overlay. The hidden setting persists. **Words** still opens the current vocabulary.
 
@@ -98,6 +99,12 @@ resume. The host passes display lists and VI registers to the upstream renderer,
 including its F3DAM and L3DEX2 handlers. It draws at 2x native resolution, fits
 the active picture, and swaps on VI origin changes. Look for `[glide]` in the log.
 
+The game temporarily stores compressed scenery in the depth buffer's memory.
+GLideN64 can mirror a queued depth clear into that memory even when framebuffer
+copying is disabled. The [Android host](../android/gliden64/host.cpp) keeps
+those clears on the GPU. Otherwise a clear during decompression can corrupt
+both the textures and the drawing commands that follow them.
+
 On a cold start the host seeds GLideN64's v5 combiner key list for the US title
 screen, speech and electric attacks. Compilation takes extra time at startup.
 GLideN64 keeps device-specific programs under `files/shaders`. Other scenes
@@ -127,3 +134,15 @@ the bolts, gray stepping stones at the front door and moving ripples in Ochre
 Fishing with a stationary camera. Repeat the attack after a restart to check
 shader caching. Live microphone accuracy and external controllers still need
 device testing.
+
+To check the scenery fix, use GLideN64 and enter the front yard, return to the
+bedroom, then take the sliding door to **Ochre Fishing Hole**. Repeat the load
+because the failure depends on timing. Check for natural ground colors, intact
+trees, reflections and moving water. Check logcat for `UNKNOWN GBI COMMAND`
+errors, especially `0x62` and `0x72`.
+
+On the Android 11 S5e, the corrected GLideN64 build passed that route and a
+direct visit from the bedroom. During 10.05 seconds of fishing, a diagnostic
+build counted 590 game updates and 589 buffer swaps. The Android 9 S5e also
+loaded the existing save after an in-place update. The pond's performance on
+Android 9 still needs a separate measurement.

@@ -17,7 +17,7 @@ public final class HypNative {
     public static native String[] getWords();
     public static native String getSetName();
     public static native boolean sayWord(String word);
-    public static native String getHeard();
+    public static native String takeHeard();
     /** 0 loading, 1 ready, 2 no model, 3 no microphone */
     public static native int getMicStatus();
     public static native boolean isListening();
