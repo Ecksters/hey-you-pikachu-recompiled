@@ -1,0 +1,17 @@
+diff --git a/ultramodern/src/events.cpp b/ultramodern/src/events.cpp
+--- a/ultramodern/src/events.cpp
++++ b/ultramodern/src/events.cpp
+@@ -660,6 +660,12 @@
+         throw std::runtime_error("Failed to initialize the renderer");
+     }
+-
++
++    // The game can start before the VI thread gets its first time slice.
++    // In that case the pre-game dummy refresh is skipped, but osViSetMode
++    // may still be pending. Give the first scanout a valid mode either way.
++    if (events_context.vi.get_next_state()->mode == nullptr) {
++        set_dummy_vi(false);
++    }
+     events_context.vi.thread = std::thread{ vi_thread_func };
+     ai_thread = std::thread{ ai_thread_func };
+ }
