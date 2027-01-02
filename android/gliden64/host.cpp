@@ -7,6 +7,7 @@
 #include "Graphics/OpenGLContext/GLFunctions.h"
 #include "Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h"
 #include "GBI.h"
+#include "MemoryStatus.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -29,6 +30,12 @@ ptr_VidExt_GL_SwapBuffers CoreVideo_GL_SwapBuffers = nullptr;
 
 Config config;
 
+// Scenery loads reuse depth-buffer memory for compressed input. GLideN64
+// still mirrors fill rectangles into RDRAM with both copy options disabled.
+// Keep clears on the GPU so a queued frame cannot overwrite a pending load.
+bool isMemoryWritable(void*, size_t) {
+    return false;
+}
 
 // Seed GLideN64's v5 combiner list on a cold install. These are RDP mux
 // values with GLideN64's mode bits, traced on the US title screen and

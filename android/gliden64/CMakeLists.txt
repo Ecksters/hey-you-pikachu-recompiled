@@ -25,7 +25,7 @@ list(APPEND sources
     Graphics/OpenGLContext/GraphicBuffer/PrivateApi/libhardware.cpp
     Graphics/OpenGLContext/GraphicBuffer/PublicApi/android_hardware_buffer_compat.cpp
     Graphics/OpenGLContext/GraphicBuffer/GraphicBufferWrapper.cpp
-    mupenplus/MemoryStatus_mupenplus.cpp osal/osal_files_unix.c osal/osal_keys_unix.c)
+    osal/osal_files_unix.c osal/osal_keys_unix.c)
 list(TRANSFORM sources PREPEND "${src}/")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/Revision.h" "#define PLUGIN_REVISION \"${glide_revision}\"\n")
 configure_file("${gliden64_SOURCE_DIR}/LICENSE" "${CMAKE_CURRENT_BINARY_DIR}/LICENSE-GLideN64.txt" COPYONLY)
