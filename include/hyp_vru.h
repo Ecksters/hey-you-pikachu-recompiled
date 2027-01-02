@@ -75,6 +75,7 @@ namespace hyp::vru {
     enum class VoiceStatus : uint8_t { Ready = 0, Start = 1, Cancel = 3, Busy = 5 };
     VoiceStatus mic_voice_status();
     std::string mic_last_heard(double max_age_seconds); // "" if nothing recent
+    std::string mic_take_notice(); // consume the latest fresh message once, including repeat words
     // Voice log: stdout plus data/voice.log (rewritten each launch), for troubleshooting.
     void voice_log(const char* fmt, ...);
     // Short message for the window title (shown a few seconds), e.g. a focus problem.

@@ -27,11 +27,16 @@ bool hyp::asr::model_loaded() {
     return bool(model);
 }
 
-hyp::asr::Result hyp::asr::recognize(const std::vector<float>& pcm, const std::vector<vru_kws::Entry>& entries) {
+void hyp::asr::advance(vru_kws::Prefix& prefix, std::span<const float> pcm, const std::vector<vru_kws::Entry>& entries) {
+    std::lock_guard lock{ model_mutex };
+    if (model) model->advance(prefix, pcm, entries);
+}
+
+hyp::asr::Result hyp::asr::recognize(const std::vector<float>& pcm, const std::vector<vru_kws::Entry>& entries, vru_kws::Prefix* prefix) {
     auto start = std::chrono::steady_clock::now();
     std::lock_guard lock{ model_mutex };
     if (!model) return {};
-    auto match = model->recognize(pcm, entries);
+    auto match = model->recognize(pcm, entries, prefix);
     auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     return { match.index, match.coverage, std::move(match.name), elapsed };
 }

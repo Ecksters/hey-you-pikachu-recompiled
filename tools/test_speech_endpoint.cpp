@@ -64,6 +64,24 @@ int main() {
     feed(40, .0005f, Event::Onset);
     feed(300, .0005f);
     feed(440, .00005f, Event::Complete);
+    d.reset();
+    speak();
+    feed(50, 0);
+    expect(!d.release_ready(), "wait for the final microphone buffer");
+    feed(10, 0);
+    expect(d.busy && d.release_ready(), "explicit release can finish at 60 ms of quiet");
+    feed(50, .1f);
+    expect(!d.release_ready(), "a suffix while held resumes speech");
+    feed(440, 0, Event::Complete);
+    d.reset();
+    feed(40, .014f, Event::Onset);
+    feed(300, .014f);
+    feed(90, 0);
+    expect(!d.release_ready(), "retain the last quiet syllable");
+    feed(10, 0);
+    expect(d.release_ready(), "quiet commands finish with 100 ms of context");
+    feed(340, 0, Event::Complete);
+
     hyp::vru::SpeechPreview preview;
     std::vector<float> audio;
     auto blocks = [&](int count, float level) {

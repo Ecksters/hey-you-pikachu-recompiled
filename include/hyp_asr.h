@@ -20,7 +20,8 @@ namespace hyp::asr {
         double seconds = 0.0;  // recognition time
     };
 
-    Result recognize(const std::vector<float>& pcm, const std::vector<vru_kws::Entry>& entries);
+    void advance(vru_kws::Prefix& prefix, std::span<const float> pcm, const std::vector<vru_kws::Entry>& entries);
+    Result recognize(const std::vector<float>& pcm, const std::vector<vru_kws::Entry>& entries, vru_kws::Prefix* prefix = nullptr);
 
     // 16-bit PCM WAV (any rate, mono or stereo) -> mono float at 16 kHz.
     bool read_wav(const std::filesystem::path& path, std::vector<float>& out);

@@ -17,12 +17,23 @@ struct Match {
     float coverage = 0;
     std::string name;
 };
+// Worker-owned incremental state. Only the completed utterance can emit a match.
+class Prefix {
+    friend class Recognizer;
+    struct State;
+    std::unique_ptr<State> state;
+  public:
+    Prefix();
+    ~Prefix();
+    void reset();
+};
 class Recognizer {
   public:
     explicit Recognizer(const std::filesystem::path &data);
     ~Recognizer();
     // One call per utterance. Samples are 16 kHz mono, in [-1, 1].
-    Match recognize(std::span<const float> samples, std::span<const Entry> entries) const;
+    void advance(Prefix &prefix, std::span<const float> samples, std::span<const Entry> entries) const;
+    Match recognize(std::span<const float> samples, std::span<const Entry> entries, Prefix *prefix = nullptr) const;
     std::string keywords(std::span<const Entry> entries) const;
 
   private:

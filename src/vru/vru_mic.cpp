@@ -44,6 +44,9 @@ namespace {
     hyp::vru::ListenSession active_session{}, recording_session{};
     uint64_t job_id = 0;
     hyp::vru::SpeechPreview pending_preview;
+#ifdef __ANDROID__
+    bool stream_pending = false;
+#endif
     clock_type::time_point recognition_deadline;
     SDL_AudioDeviceID device = 0;
     std::string device_name;
@@ -74,11 +77,13 @@ namespace {
 
     std::mutex heard_mutex;
     std::string last_heard;
+    bool notice_pending = false;
     clock_type::time_point last_heard_time;
 
     void set_heard(const std::string& s) {
         std::lock_guard lock{ heard_mutex };
         last_heard = s;
+        notice_pending = true;
         last_heard_time = clock_type::now();
     }
 
@@ -95,7 +100,19 @@ namespace {
         }
         peak_rms = std::max(peak_rms, rms);
         const auto event = endpoint.step(rms);
+#ifdef __ANDROID__
+        // Let the worker process real audio during Talk. No inference on SDL's callback.
+        if (endpoint.busy && endpoint.elapsed % 16 == 0) {
+            stream_pending = true;
+            wake.notify_one();
+        }
+        if (finishing && endpoint.release_ready()) {
+            finish_recording();
+            return;
+        }
+#else
         if (pending_preview.observe(endpoint, event, rms, utterance.size())) wake.notify_one();
+#endif
         switch (event) {
         case Endpoint::Event::Onset:
             heard_speech = voice_detected = true;
@@ -104,6 +121,9 @@ namespace {
             finish_recording();
             break;
         case Endpoint::Event::Cancel:
+#ifdef __ANDROID__
+            stream_pending = false;
+#endif
             // After a rejected onset the device can hear a fresh word on this listen.
             utterance.clear();
             preroll.clear();
@@ -284,17 +304,21 @@ namespace {
                 // Pure digital silence: the system is blocking the microphone (access switched off,
                 // another app recording, or the recording went stale). Reopen it for the next try.
 #ifdef __ANDROID__
-                set_heard("(the microphone sent no sound - is microphone access on? Try again)");
+                set_heard("(Check mic access)");
 #else
                 set_heard("(the microphone sent no sound - is the right microphone selected?)");
 #endif
                 reopen_requested = true;
                 wake.notify_all();
             } else if (!held_long) {
+#ifdef __ANDROID__
+                set_heard("(Hold Talk while speaking)");
+#else
                 set_heard("(let go too soon - hold TALK the whole time you speak)");
+#endif
             } else {
 #ifdef __ANDROID__
-                set_heard("(too quiet - speak up, close to the bottom of the phone)");
+                set_heard("(Speak a bit louder)");
 #else
                 set_heard("(nothing - is the right microphone selected?)");
 #endif
@@ -324,18 +348,25 @@ namespace {
         uint64_t preview_job = 0;
         size_t preview_size = 0;
         bool unique_hit = false;
+        vru_kws::Prefix prefix;
+        uint64_t prefix_job = 0;
         for (;;) {
             std::vector<float> audio;
             uint64_t current_job;
             hyp::vru::ListenSession session;
             bool had_voice = false;
-            bool predict = false, reuse = false;
+            bool predict = false, reuse = false, streaming = false;
+            size_t quiet_padding = 0;
             size_t lead = 0;
             float context_limit = 0;
             {
                 std::unique_lock lock{ mutex };
                 wake.wait(lock, [] {
+#ifdef __ANDROID__
+                    if (stream_pending && state == State::Recording) return true;
+#else
                     if (pending_preview.pending && state == State::Recording) return true;
+#endif
                     return reopen_requested || state == State::Recognizing;
                 });
                 if (reopen_requested) {
@@ -347,6 +378,18 @@ namespace {
                 }
                 current_job = job_id;
                 session = recording_session;
+#ifdef __ANDROID__
+                streaming = state == State::Recording;
+                stream_pending = false;
+                if (streaming) audio = utterance;
+                else {
+                    audio.swap(utterance);
+                    // Preserve the decoder's usual right context without waiting
+                    // for more microphone callbacks after an explicit release.
+                    if (finishing && endpoint.busy)
+                        quiet_padding = (Endpoint::quiet_frames - endpoint.silence) * block;
+                }
+#else
                 predict = state == State::Recording;
                 pending_preview.pending = false;
                 if (predict) {
@@ -356,6 +399,7 @@ namespace {
                                                      unique_hit, utterance);
                     audio.swap(utterance);
                 }
+#endif
                 had_voice = voice_detected;
                 lead = quiet_lead;
                 context_limit = peak_rms * 0.04f;
@@ -363,7 +407,7 @@ namespace {
 
             if (predict)
                 audio.resize(audio.size() + hyp::vru::SpeechPreview::tail_samples, 0.f);
-            else
+            else if (!streaming)
                 hyp::vru::voice_log("[mic] recognizing %.2f s audio\n", audio.size() / double(rate));
             auto words = hyp::vru::dictionary();
             auto records = hyp::vru::active_records(session);
@@ -372,7 +416,18 @@ namespace {
                 for (size_t i = 0; i < words.size(); ++i)
                     entries.push_back({words[i].name, std::move(records[i])});
             }
-            auto r = reuse ? preview : hyp::asr::recognize(audio, entries);
+            if (prefix_job != current_job) {
+                prefix.reset();
+                prefix_job = current_job;
+            }
+            if (streaming) {
+                hyp::asr::advance(prefix, audio, entries);
+                continue;
+            }
+            const size_t captured = audio.size();
+            audio.resize(captured + quiet_padding, 0.f);
+            auto r = reuse ? preview : hyp::asr::recognize(audio, entries, &prefix);
+            audio.resize(captured);
             // Zipformer's chunk alignment can change a borderline detection.
             // Only retry misses, and never drop context containing speech.
             if (!predict && r.index < 0 && had_voice && lead && audio.size() > lead &&
@@ -519,6 +574,7 @@ namespace {
         pending_preview = {};
         quiet_lead = 0;
 #ifdef __ANDROID__
+        stream_pending = false;
         // No pre-roll on phones: the 0.3 s before the press is the game's own sound at full volume
         // (the speaker is beside the microphone). The first 0.35 s after the press still has game
         // sound draining from the output queue (and the game's own listening sound): skip it too.
@@ -610,9 +666,15 @@ bool hyp::vru::mic_talk_update(bool talk_pressed) {
         if (!voice_detected) {
             finish_recording();
         } else if (!finishing) {
-            // Bound post-release capture even if the microphone goes stale.
             finishing = true;
+#ifdef __ANDROID__
+            // A release is an explicit end signal. Allow the last queued
+            // microphone buffers through if speech is still in progress.
+            release_deadline = now + std::chrono::milliseconds(120);
+            if (endpoint.release_ready()) finish_recording();
+#else
             release_deadline = now + std::chrono::milliseconds(900);
+#endif
         } else if (now >= release_deadline) {
             finish_recording();
         }
@@ -650,6 +712,13 @@ bool hyp::vru::mic_duck_audio() {
 
 void hyp::vru::mic_notice(const std::string& text) {
     set_heard(text);
+}
+
+std::string hyp::vru::mic_take_notice() {
+    std::lock_guard lock{ heard_mutex };
+    if (!notice_pending) return {};
+    notice_pending = false;
+    return clock_type::now() - last_heard_time < std::chrono::seconds(2) ? last_heard : "";
 }
 
 std::string hyp::vru::mic_last_heard(double max_age_seconds) {

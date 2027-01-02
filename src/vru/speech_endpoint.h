@@ -24,6 +24,13 @@ namespace hyp::vru {
         bool cancelled = false;
         bool wait_for_quiet = false;
 
+        // Allow extra context for faint final syllables. Use the same RMS
+        // target as the recognizer's quiet-speech gain adjustment.
+        bool release_ready() const {
+            const int quiet_ms = peak < .035f ? 100 : 60;
+            return busy && voiced >= 8 && silence >= quiet_ms / frame_ms;
+        }
+
         void reset() {
             const float floor = background;
             *this = {};

@@ -290,7 +290,56 @@ string Recognizer::build_keywords(span<const Entry> entries, Pass pass) const {
     return result;
 }
 
-Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) const {
+namespace {
+using Stream = unique_ptr<const SherpaOnnxOnlineStream, decltype(&SherpaOnnxDestroyOnlineStream)>;
+using Detection = unique_ptr<const SherpaOnnxKeywordResult, decltype(&SherpaOnnxDestroyKeywordResult)>;
+Detection next_detection(const SherpaOnnxKeywordSpotter *model, const SherpaOnnxOnlineStream *stream) {
+    SherpaOnnxDecodeKeywordStream(model, stream);
+    return Detection(SherpaOnnxGetKeywordResult(model, stream), SherpaOnnxDestroyKeywordResult);
+}
+}
+
+struct Prefix::State {
+    const SherpaOnnxKeywordSpotter *model;
+    string words;
+    Stream stream;
+    vector<float> samples;
+    vector<Detection> hits;
+
+    State(const SherpaOnnxKeywordSpotter *m, string kw)
+        : model(m), words(std::move(kw)),
+          stream(SherpaOnnxCreateKeywordStreamWithKeywords(m, words.c_str()), SherpaOnnxDestroyOnlineStream) {}
+
+    bool matches(const SherpaOnnxKeywordSpotter *m, const string &kw, span<const float> pcm) const {
+        return stream && model == m && words == kw && samples.size() <= pcm.size() &&
+               equal(samples.begin(), samples.end(), pcm.begin());
+    }
+};
+
+Prefix::Prefix() = default;
+Prefix::~Prefix() = default;
+void Prefix::reset() { state.reset(); }
+
+void Recognizer::advance(Prefix &prefix, span<const float> pcm, span<const Entry> entries) const {
+    if (pcm.empty() || entries.empty()) return;
+    const auto *m = impl->model.get();
+    auto kw = keywords(entries);
+    if (kw.empty()) return;
+    auto &p = prefix.state;
+    if (!p || !p->matches(m, kw, pcm)) p = make_unique<Prefix::State>(m, std::move(kw));
+    auto *s = p->stream.get();
+    if (!s || p->samples.size() == pcm.size()) return;
+    auto tail = pcm.subspan(p->samples.size());
+    SherpaOnnxOnlineStreamAcceptWaveform(s, 16000, tail.data(), int32_t(tail.size()));
+    p->samples.insert(p->samples.end(), tail.begin(), tail.end());
+    while (SherpaOnnxIsKeywordStreamReady(m, s)) {
+        auto result = next_detection(m, s);
+        if (result && result->count > 0) p->hits.push_back(std::move(result));
+    }
+}
+
+Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries, Prefix *prefix) const {
+    auto prepared = prefix ? std::move(prefix->state) : nullptr;
     if (pcm.empty() || entries.empty())
         return {};
     auto levels = frame_levels(pcm);
@@ -353,21 +402,25 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
                       span<const float> speech, size_t job = 0) {
         Hit hit;
         const float offset = float(lead) / 16000;
-        unique_ptr<const SherpaOnnxOnlineStream, decltype(&SherpaOnnxDestroyOnlineStream)> stream(
-            SherpaOnnxCreateKeywordStreamWithKeywords(m, kw.c_str()), SherpaOnnxDestroyOnlineStream);
+        // Only the normal pass can resume. A gain adjustment, dictionary change
+        // or different recording forces a fresh stream, including all retries.
+        const bool resume = prepared && !lead && rate == 1.f && prepared->matches(m, kw, input);
+        Stream stream = resume ? std::move(prepared->stream) :
+            Stream(SherpaOnnxCreateKeywordStreamWithKeywords(m, kw.c_str()), SherpaOnnxDestroyOnlineStream);
+        if (resume) input = input.subspan(prepared->samples.size());
         auto *s = stream.get();
         if (!s)
             return hit;
         if (lead)
             SherpaOnnxOnlineStreamAcceptWaveform(s, 16000, padding, lead);
-        SherpaOnnxOnlineStreamAcceptWaveform(s, 16000, input.data(), int32_t(input.size()));
+        if (!input.empty()) SherpaOnnxOnlineStreamAcceptWaveform(s, 16000, input.data(), int32_t(input.size()));
         // Finish lookahead entirely in memory, with no extra wall-clock wait on Z release.
         SherpaOnnxOnlineStreamAcceptWaveform(s, 16000, padding, 19200);
         SherpaOnnxOnlineStreamInputFinished(s);
-        while (!batch.cancelled(job) && SherpaOnnxIsKeywordStreamReady(m, s)) {
-            SherpaOnnxDecodeKeywordStream(m, s);
-            unique_ptr<const SherpaOnnxKeywordResult, decltype(&SherpaOnnxDestroyKeywordResult)> r(
-                SherpaOnnxGetKeywordResult(m, s), SherpaOnnxDestroyKeywordResult);
+        // Score any early detections against the complete speech interval.
+        size_t cached = 0, count = resume ? prepared->hits.size() : 0;
+        while (!batch.cancelled(job) && (cached < count || SherpaOnnxIsKeywordStreamReady(m, s))) {
+            auto r = cached < count ? std::move(prepared->hits[cached++]) : next_detection(m, s);
             if (!r || !r->keyword || r->count <= 0 || !r->timestamps)
                 continue;
             string_view key(r->keyword);
@@ -400,6 +453,7 @@ Match Recognizer::recognize(span<const float> pcm, span<const Entry> entries) co
     };
 
     Match best = decode(kw, 0, pcm, 1, speech).match;
+    prepared.reset();
     if (best.coverage >= .5f)
         return best;
 

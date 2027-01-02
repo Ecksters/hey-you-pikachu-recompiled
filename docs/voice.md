@@ -7,7 +7,7 @@ Both builds use the pretrained [3M Zipformer keyword model](https://github.com/k
 ## How a command reaches the game
 
 1. The game registers US sound records in a particular order. The host keeps their slot numbers, including duplicate pronunciations. Each listening session carries its own ID and dictionary generation.
-2. The microphone processes 16 kHz mono samples in 10 ms blocks. After 40 ms above an adaptive threshold the emulated VRU reports BUSY. Brief clicks can cancel. Quiet gaps within speech keep the session open. After 440 ms of quiet an utterance can finish even while Talk stays down. Releasing Talk during speech allows up to 900 ms for the tail. A sustained five-second utterance cancels.
+2. The microphone processes 16 kHz mono samples in 10 ms blocks. After 40 ms above an adaptive threshold the emulated VRU reports BUSY. Brief clicks can cancel. Quiet gaps within speech keep the session open. After 440 ms of quiet an utterance can finish even while Talk stays down. On release, Android allows up to 120 ms of additional capture and Windows allows up to 900 ms. A sustained five-second utterance cancels.
 3. The recognizer searches the active slots directly. `us_phones.cpp` checks the record framing and checksum and approximates the US sound families. `vru_kws.cpp` adds pronunciations from the matching label, using the English dictionary and local overrides. Identical phone sequences favor the first registered raw pattern. An alias can only refer to an active slot. No ROM word dump is needed.
 4. Each attempt uses a fresh keyword stream. Trailing blanks give a suffix like “bolt” time to arrive. Coverage measures the share of voiced frames spanned by a detection. Quiet or higher-pitched misses can trigger extra attempts with gain, resampling or rumble filtering.
 5. The host discards results from expired jobs, replaced dictionaries and previous listens. Recognition has a three-second deadline for releasing Talk. This expires the result without interrupting a native inference call. The game controls the bubble through its regular voice calls. There are no HUD writes or game code patches.
@@ -20,7 +20,29 @@ The ordinary match takes priority. After a miss, a filtered pitch estimate of at
 
 The first pass runs alone. Independent retries use up to four CPU threads including the caller, capped at half the reported logical CPUs with a minimum of one. Each ONNX inference uses one thread. A strong result can cancel work at lower priority. The same ordered decision rules apply regardless of which thread finishes first.
 
-The microphone worker can start a provisional decode after 140 ms of quiet, predicting 300 ms of silence. Capture continues until the ordinary 440 ms endpoint. A resumed syllable or a 10 ms block above 0.001 RMS invalidates that prediction. Reuse requires the same recording and expected endpoint. Misses and duplicate labels also require an exactly silent tail. Otherwise the worker decodes the full audio. The usual session and dictionary checks still apply. A discarded prediction can increase CPU time and latency on a busy machine.
+On Windows the microphone worker can start a provisional decode after 140 ms of quiet, predicting 300 ms of silence. Capture continues until the ordinary 440 ms endpoint. A resumed syllable or a 10 ms block above 0.001 RMS invalidates that prediction. Reuse requires the same recording and expected endpoint. Misses and duplicate labels also require an exactly silent tail. Otherwise the worker decodes the full audio. The usual session and dictionary checks still apply. A discarded prediction can increase CPU time and latency on a busy machine.
+
+## Android Talk release
+
+The microphone worker feeds the current keyword stream about every 160 ms during speech. It saves any early hits and scores them only when the utterance is complete. It can resume that stream only for the same audio prefix, model and keywords. A new press, a change in gain or a different dictionary starts a fresh stream. The usual confirmation and retry rules still apply.
+
+When you release Talk, the recorder counts any quiet time already captured. It needs 60 ms of quiet for ordinary speech or 100 ms for faint speech (peak block RMS below 0.035). It allows up to 120 ms after release for any outstanding microphone buffers. It fills the remaining decoder context with zeros in memory. Keep holding Talk through the last syllable. The automatic endpoint while holding Talk is still 440 ms.
+
+### Galaxy Tab S5e measurements
+
+An Android 11 SM-T720 replayed nine adult final takes in ten tests. Thunderbolt ran in two dictionaries. The harness used the game's word labels and voice records, fed 16 kHz mono audio in 10 ms blocks, released Talk at the start of the final pause and supplied silence afterward. We timed release to the microphone worker's VRU submission. This excludes physical mic latency, rendering and the game's response. Each case ran once per build. Both versions chose the same slot in every pair.
+
+| Replay | Previous | Streaming |
+|---|---:|---:|
+| Median of ten | 450 ms | 260 ms |
+| Thunder | 449 ms | 236 ms |
+| Thunderbolt, general talk | 448 ms | 197 ms |
+| Pikachu | 455 ms | 299 ms |
+| Pull | 663 ms | 527 ms |
+
+Retries can still take longer. These measurements are specific to this tablet and sample. The overlay checks for fresh results every 32 ms around a touch press.
+
+A separate Windows replay compared the full quiet tail with the Android release rule using the same 683 final takes and 683 out-of-list controls as the [six-speaker tests](testing.md). The simulator kept the first 60 or 100 ms of the final pause, replacing the rest with silence. Both versions matched 669 of 683 intended words and accepted 8 of 683 out-of-list commands. All decisions agreed. Whole-file decoding scored 671 of 683. Neither replay includes speaker bleed, microphone startup or a player releasing mid-word.
 
 ## Building and checking
 
@@ -33,10 +55,10 @@ cmake --build build/win-Release --target test_records test_speech_endpoint test_
 ctest --test-dir build/win-Release -R 'vru_records|speech_endpoint|speech_adaptation' --output-on-failure
 cd build/win-Release
 .\asr_test.exe data/models/zipformer 01-thunder.wav thundershock thunderbolt thunder
-.\asr_test.exe data/models/zipformer 02-thunderbolt.wav thundershock thunderbolt thunder
+.\asr_test.exe data/models/zipformer 02-thunderbolt.wav --verify-stream thundershock thunderbolt thunder
 ```
 
-Use the two WAVs from [issue #4](https://github.com/RexTheLost/hey-you-pikachu-recompiled/issues/4) or your own 16-bit PCM clips. The CLI uses phrase labels and should return slots 2 and 1 in that three-word list.
+Use the two WAVs from [issue #4](https://github.com/RexTheLost/hey-you-pikachu-recompiled/issues/4) or your own 16-bit PCM clips. The CLI uses phrase labels and should return slots 2 and 1 in that three-word list. The optional `--verify-stream` check fails if incremental decoding changes the slot or coverage for the same PCM.
 
 For the full dictionary check, start with a progressed US save at the main menu. Set `HYP_CONTROL` to an empty command file before launching. Append `speak <absolute path to the first WAV>`, wait for the attack to finish and append a separate command for the second WAV. Check `data/voice.log` for set 0 with 59 entries and slots 45 then 44. This injects complete utterances. To check live timing, hold Talk silently, say a command and stay quiet without releasing. Check for a single delivery and a fresh listen after the game rearms. Also try a short pause between syllables and a scene change during recognition.
 
